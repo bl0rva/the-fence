@@ -7,6 +7,7 @@ import DetectPage from "./Detect";
 import CollectionsPage from "./pages/Collections";
 import CrewPage from "./pages/Crew";
 import SentencePage from "./pages/Sentence";
+import Snow from "./Snow";
 import ServersPage from "./pages/Servers";
 import UpdatesPage from "./pages/Updates";
 import { Icon, type IconName } from "./Icons";
@@ -30,6 +31,7 @@ export default function App() {
   const [data, setData] = useState<GameData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState(tabFromHash);
+  const [snow, setSnow] = useLocal("fence.snow", true);
   const inv = useInventory();
 
   useEffect(() => {
@@ -40,12 +42,14 @@ export default function App() {
   }, []);
 
   return (
-    <div className="app">
+    <div className={snow ? "app winter" : "app"}>
+      {snow && <Snow />}
       <header className="top panel">
         <a className="brand" href="#scan">
           <span className="game">ROB RUN</span>
           <span className="bar-v" />
           <span className="site">THE FENCE</span>
+          {snow && <span className="flake" aria-hidden="true">❄</span>}
         </a>
         <nav className="tabs">
           {TABS.map((t) => (
@@ -72,7 +76,10 @@ export default function App() {
         <a href="https://metaforge.app/rob-run" target="_blank" rel="noreferrer">
           MetaForge
         </a>
-        . Item names and art belong to Kefir.
+        . Item names and art belong to Kefir.{" "}
+        <button className="link-btn" onClick={() => setSnow(!snow)}>
+          {snow ? "Turn snow off" : "Let it snow"}
+        </button>
       </footer>
     </div>
   );

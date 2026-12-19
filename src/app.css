@@ -410,3 +410,16 @@ strong.big { display: block; font-family: var(--head); font-style: italic; font-
 .pop-1 i { background: #f3c35b; }
 .pop-2 i { background: var(--red); }
 .hint.err { color: var(--red); }
+
+/* winter */
+.snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }
+body:has(.app.winter) {
+  background:
+    radial-gradient(1200px 520px at 75% -12%, rgba(170, 205, 255, 0.16), transparent 60%),
+    radial-gradient(900px 600px at 0% 100%, rgba(80, 140, 120, 0.14), transparent 60%),
+    linear-gradient(180deg, #23262a 0%, #18191a 45%, #111212 100%);
+  background-attachment: fixed;
+}
+.winter .panel { border-top-color: rgba(220, 235, 255, 0.16); }
+.flake { font-size: 20px; color: #dcebff; opacity: 0.85; font-style: normal; margin-left: -4px; }
+footer .link-btn { font-size: 12px; }
