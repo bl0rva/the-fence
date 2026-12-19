@@ -9,6 +9,7 @@ import CrewPage from "./pages/Crew";
 import SentencePage from "./pages/Sentence";
 import Snow from "./Snow";
 import { exportProgress, importProgress } from "./backup";
+import { useCrewSync } from "./sync";
 import ServersPage from "./pages/Servers";
 import UpdatesPage from "./pages/Updates";
 import { Icon, type IconName } from "./Icons";
@@ -34,6 +35,8 @@ export default function App() {
   const [tab, setTab] = useState(tabFromHash);
   const [snow, setSnow] = useLocal("fence.snow", true);
   const inv = useInventory();
+  const [myName] = useLocal("fence.name", "");
+  const sync = useCrewSync(myName, inv.counts);
 
   useEffect(() => {
     loadGameData().then(setData, (e) => setError(String(e)));
@@ -67,7 +70,7 @@ export default function App() {
         {!data && !error && <p className="muted pad">Loading…</p>}
         {data && tab === "scan" && <DetectPage data={data} inv={inv} />}
         {data && tab === "collections" && <CollectionsPage data={data} inv={inv} />}
-        {data && tab === "crew" && <CrewPage data={data} inv={inv} />}
+        {data && tab === "crew" && <CrewPage data={data} inv={inv} sync={sync} />}
         {tab === "sentence" && <SentencePage />}
         {tab === "servers" && <ServersPage />}
         {tab === "updates" && <UpdatesPage />}

@@ -3,6 +3,7 @@ import { iconUrl, progressOf, setNickname, type GameData } from "../data";
 import type { Inventory } from "../inventory";
 import { Icon } from "../Icons";
 import { useLocal } from "../store";
+import { newCrewCode, syncAvailable, type CrewSync } from "../sync";
 
 interface Member {
   name: string;
@@ -32,10 +33,18 @@ function decode(code: string, ids: string[]): Member | null {
   }
 }
 
-export default function CrewPage({ data, inv }: { data: GameData; inv: Inventory }) {
+export default function CrewPage({ data, inv, sync }: { data: GameData; inv: Inventory; sync: CrewSync }) {
   const ids = useMemo(() => data.catalog.items.map((i) => i.id), [data]);
   const [name] = useLocal("fence.name", "");
-  const [crew, setCrew] = useLocal<Member[]>("fence.crew", []);
+  const [codeCrew, setCrew] = useLocal<Member[]>("fence.crew", []);
+  // Live members first; a pasted code for someone who is also live is dropped.
+  const crew = useMemo<(Member & { live?: boolean })[]>(() => {
+    const live = sync.members.map((m) => ({ name: m.name, items: m.items, at: m.at, live: true }));
+    const liveNames = new Set(live.map((m) => m.name));
+    return [...live, ...codeCrew.filter((m) => !liveNames.has(m.name))];
+  }, [sync.members, codeCrew]);
+  const [joinCode, setJoinCode] = useState("");
+  const [crewCopied, setCrewCopied] = useState(false);
   const [paste, setPaste] = useState("");
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
@@ -86,9 +95,70 @@ export default function CrewPage({ data, inv }: { data: GameData; inv: Inventory
 
   return (
     <div className="crew">
+      {syncAvailable && (
+        <section className="panel live-crew">
+          <div>
+            <h2 className="h2">
+              Live crew{" "}
+              {sync.crewId && <span className={`live-dot ${sync.status}`}>{sync.status === "live" ? "LIVE" : sync.status === "error" ? "OFFLINE" : "CONNECTING"}</span>}
+            </h2>
+            <p className="sub">
+              {sync.crewId
+                ? `Everyone in your crew sees each other's items update as you play. ${sync.members.length ? `${sync.members.length} other member${sync.members.length > 1 ? "s" : ""} connected.` : "Share the code below so friends can join."}`
+                : "Start a crew and share its code, or join a friend's. Your items then update for everyone automatically."}
+            </p>
+            {sync.error && <p className="hint err">Sync problem: {sync.error}</p>}
+          </div>
+          {sync.crewId ? (
+            <div className="code-box">
+              <label>Crew code{name ? "" : " (set your name in the bar above so friends know who you are)"}</label>
+              <div className="code-row">
+                <input readOnly value={sync.crewId} onFocus={(e) => e.target.select()} aria-label="Crew code" />
+                <button
+                  className="primary"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(sync.crewId);
+                      setCrewCopied(true);
+                      setTimeout(() => setCrewCopied(false), 2000);
+                    } catch {
+                      setMsg("Copy was blocked. Select the code and press Ctrl+C.");
+                    }
+                  }}
+                >
+                  <Icon name="copy" /> {crewCopied ? "Copied" : "Copy"}
+                </button>
+                <button className="ghost" onClick={sync.leave}>
+                  Leave
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="code-box">
+              <div className="code-row">
+                <button className="primary" onClick={() => sync.join(newCrewCode())}>
+                  <Icon name="plus" /> Start a crew
+                </button>
+              </div>
+              <label>Or join with a crew code</label>
+              <div className="code-row">
+                <input
+                  value={joinCode}
+                  placeholder="16-character code"
+                  onChange={(e) => setJoinCode(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && joinCode.trim().length >= 12 && sync.join(joinCode)}
+                />
+                <button className="primary" disabled={joinCode.replace(/[^a-z0-9]/gi, "").length < 12} onClick={() => sync.join(joinCode)}>
+                  Join
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
       <section className="panel crew-codes">
         <div>
-          <h1 className="title">Crew</h1>
+          <h1 className="title">{syncAvailable ? "Share codes" : "Crew"}</h1>
           <p className="sub">
             Swap crew codes with your friends to see who holds what, and who can pass you the piece that finishes a set. Codes are a snapshot: send a new one after a big haul.
           </p>
@@ -166,9 +236,13 @@ export default function CrewPage({ data, inv }: { data: GameData; inv: Inventory
                   {crew.map((m) => (
                     <th key={m.name}>
                       {m.name}{" "}
+                      {m.live ? (
+                        <span className="live-dot live" title="Live">●</span>
+                      ) : (
                       <button className="mini" onClick={() => setCrew((c) => c.filter((x) => x.name !== m.name))} aria-label={`Remove ${m.name}`}>
                         <Icon name="trash" size={14} />
                       </button>
+                      )}
                     </th>
                   ))}
                 </tr>

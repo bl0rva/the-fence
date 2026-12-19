@@ -1,22 +1,35 @@
 import { useEffect, useState } from "react";
 
-/** State kept in this browser's localStorage under one key. */
+/** State kept in this browser's localStorage under one key. Hooks sharing a key stay in step. */
 export function useLocal<T>(key: string, initial: T): [T, (v: T | ((old: T) => T)) => void] {
-  const [value, setValue] = useState<T>(() => {
+  const read = (): T => {
     try {
       const raw = localStorage.getItem(key);
       return raw ? (JSON.parse(raw) as T) : initial;
     } catch {
       return initial;
     }
-  });
+  };
+  const [value, setValue] = useState<T>(read);
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      const next = JSON.stringify(value);
+      if (localStorage.getItem(key) !== next) {
+        localStorage.setItem(key, next);
+        window.dispatchEvent(new CustomEvent("fence-local", { detail: key }));
+      }
     } catch {
       /* storage unavailable */
     }
   }, [key, value]);
+  useEffect(() => {
+    const onChange = (e: Event) => {
+      if ((e as CustomEvent).detail === key) setValue(read());
+    };
+    window.addEventListener("fence-local", onChange);
+    return () => window.removeEventListener("fence-local", onChange);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
   return [value, setValue];
 }
 

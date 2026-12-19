@@ -425,3 +425,10 @@ body:has(.app.winter) {
 footer .link-btn { font-size: 12px; }
 .stats-bar .backup { display: flex; gap: 6px; align-items: center; text-transform: none; letter-spacing: 0; }
 .stats-bar .backup .link-btn { margin: 0; font-size: 12px; text-transform: none; }
+.live-crew { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 900px) { .live-crew { grid-template-columns: 1fr; } }
+.live-dot { font: 800 12px var(--head); font-style: normal; border-radius: 4px; padding: 2px 7px; vertical-align: 4px; background: var(--panel-2); color: var(--muted); }
+.live-dot.live { background: var(--lime); color: var(--lime-ink); }
+.crew-table .live-dot.live { background: none; color: var(--lime); padding: 0; vertical-align: 0; }
+.live-dot.error { background: var(--red); color: #200805; }
+button.ghost { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 0 14px; }
