@@ -17,6 +17,7 @@ export default function CrewPage({ data, inv, sync }: { data: GameData; inv: Inv
   const [joinCode, setJoinCode] = useState("");
   const [crewCopied, setCrewCopied] = useState(false);
   const [msg, setMsg] = useState("");
+  const hasName = name.trim().length > 0;
 
   // What each friend can hand you, best first: items that finish a set come first.
   const tips = useMemo(() => {
@@ -72,7 +73,7 @@ export default function CrewPage({ data, inv, sync }: { data: GameData; inv: Inv
           </div>
           {sync.crewId ? (
             <div className="code-box">
-              <label>Crew code{name ? "" : " (set your name in the bar above so friends know who you are)"}</label>
+              <label>Crew code{hasName ? "" : " (set your name in the top bar so friends know who you are)"}</label>
               <div className="code-row">
                 <input readOnly value={sync.crewId} onFocus={(e) => e.target.select()} aria-label="Crew code" />
                 <button
@@ -97,19 +98,20 @@ export default function CrewPage({ data, inv, sync }: { data: GameData; inv: Inv
           ) : (
             <div className="code-box">
               <div className="code-row">
-                <button className="primary" onClick={() => sync.join(newCrewCode())}>
+                <button className="primary" disabled={!hasName} onClick={() => sync.join(newCrewCode())}>
                   <Icon name="plus" /> Start a crew
                 </button>
               </div>
+              {!hasName && <p className="hint err">Set your name in the top bar first, so your crew knows who you are.</p>}
               <label>Or join with a crew code</label>
               <div className="code-row">
                 <input
                   value={joinCode}
                   placeholder="16-character code"
                   onChange={(e) => setJoinCode(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && joinCode.trim().length >= 12 && sync.join(joinCode)}
+                  onKeyDown={(e) => e.key === "Enter" && hasName && joinCode.trim().length >= 12 && sync.join(joinCode)}
                 />
-                <button className="primary" disabled={joinCode.replace(/[^a-z0-9]/gi, "").length < 12} onClick={() => sync.join(joinCode)}>
+                <button className="primary" disabled={!hasName || joinCode.replace(/[^a-z0-9]/gi, "").length < 12} onClick={() => sync.join(joinCode)}>
                   Join
                 </button>
               </div>

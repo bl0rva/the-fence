@@ -128,7 +128,11 @@ function StatsBar({ data, inv }: { data: GameData; inv: Inventory }) {
             aria-label="Your name"
           />
           <small className="backup">
-            <button className="link-btn" onClick={exportProgress} title="Download your progress as a file">
+            <button
+              className="link-btn"
+              onClick={() => (name.trim() ? (setBackupMsg(""), exportProgress()) : setBackupMsg("Set your name first."))}
+              title={name.trim() ? "Download your progress as a file" : "Set your name first"}
+            >
               Export
             </button>
             ·
