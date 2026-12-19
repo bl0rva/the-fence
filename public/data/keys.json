@@ -1,0 +1,277 @@
+{
+ "source": "MetaForge ROB RUN database (Keys)",
+ "keys": [
+  {
+   "id": "vip_key_5",
+   "name": "ID Card",
+   "rarity": "Exotic",
+   "place": "Bank",
+   "desc": "Opens the gold vault in the Bank.",
+   "value": 8200
+  },
+  {
+   "id": "vip_key_4",
+   "name": "ID Card",
+   "rarity": "Exotic",
+   "place": "Police Station",
+   "desc": "Opens the armory in the Police Station.",
+   "value": 7200
+  },
+  {
+   "id": "vip_key_3",
+   "name": "Keycard",
+   "rarity": "Legendary",
+   "place": "Cottages \u00b7 Loraine Hills",
+   "desc": "Opens the locked room in one of the Cottages in Loraine Hills.",
+   "value": 5100
+  },
+  {
+   "id": "vip_key_6",
+   "name": "Keycard",
+   "rarity": "Legendary",
+   "place": "Gallery",
+   "desc": "Opens the vault in the Gallery.",
+   "value": 4320
+  },
+  {
+   "id": "vip_key_1",
+   "name": "Keycard",
+   "rarity": "Legendary",
+   "place": "Grand Hotel \u00b7 Sunny Beach",
+   "desc": "Opens the secret warehouse in the Grand Hotel in Sunny Beach.",
+   "value": 5620
+  },
+  {
+   "id": "vip_key_2",
+   "name": "Keycard",
+   "rarity": "Legendary",
+   "place": "Police Station",
+   "desc": "Opens the locked room in the Police Station.",
+   "value": 4620
+  },
+  {
+   "id": "room_key_10",
+   "name": "Room Key",
+   "rarity": "Epic",
+   "place": "Convenience Store \u00b7 Downtown",
+   "desc": "Opens the locked room in the Convenience Store in Downtown.",
+   "value": 2350
+  },
+  {
+   "id": "room_key_11",
+   "name": "Room Key",
+   "rarity": "Epic",
+   "place": "Convenience Store \u00b7 Sunny Beach",
+   "desc": "Opens the locked room in the Convenience Store in Sunny Beach.",
+   "value": 2880
+  },
+  {
+   "id": "room_key_7",
+   "name": "Room Key",
+   "rarity": "Epic",
+   "place": "Cottages \u00b7 Loraine Hills",
+   "desc": "Opens the locked room in one of the Cottages in Loraine Hills.",
+   "value": 2340
+  },
+  {
+   "id": "room_key_4",
+   "name": "Room Key",
+   "rarity": "Epic",
+   "place": "Equipment Store \u00b7 Downtown",
+   "desc": "Opens the locked room in the Equipment Store in Downtown.",
+   "value": 2250
+  },
+  {
+   "id": "room_key_2",
+   "name": "Room Key",
+   "rarity": "Epic",
+   "place": "Equipment Store \u00b7 Sunny Beach",
+   "desc": "Opens the locked room in the Equipment Store in Sunny Beach.",
+   "value": 2100
+  },
+  {
+   "id": "room_key_3",
+   "name": "Room Key",
+   "rarity": "Epic",
+   "place": "Gun Shop \u00b7 Downtown",
+   "desc": "Opens the locked room in the Gun Shop in Downtown.",
+   "value": 2650
+  },
+  {
+   "id": "room_key_1",
+   "name": "Room Key",
+   "rarity": "Epic",
+   "place": "Gun Shop \u00b7 Sunny Beach",
+   "desc": "Opens the locked room in the Gun Shop in Sunny Beach.",
+   "value": 2250
+  },
+  {
+   "id": "room_key_12",
+   "name": "Room Key",
+   "rarity": "Epic",
+   "place": "Hotels \u00b7 Sunny Beach",
+   "desc": "Opens the locked room in one of the Hotels in Sunny Beach.",
+   "value": 2370
+  },
+  {
+   "id": "room_key_5",
+   "name": "Room Key",
+   "rarity": "Epic",
+   "place": "Gas Station (left) \u00b7 Downtown",
+   "desc": "Opens the left hidden room in the Gas Station in Downtown.",
+   "value": 2700
+  },
+  {
+   "id": "room_key_8",
+   "name": "Room Key",
+   "rarity": "Epic",
+   "place": "Pharmacy \u00b7 Downtown",
+   "desc": "Opens the locked room in the Pharmacy in Downtown.",
+   "value": 2450
+  },
+  {
+   "id": "room_key_9",
+   "name": "Room Key",
+   "rarity": "Epic",
+   "place": "Pharmacy \u00b7 Sunny Beach",
+   "desc": "Opens the locked room in the Pharmacy in Sunny Beach.",
+   "value": 2570
+  },
+  {
+   "id": "room_key_6",
+   "name": "Room Key",
+   "rarity": "Legendary",
+   "place": "Gas Station (right) \u00b7 Downtown",
+   "desc": "Opens the right hidden room in the Gas Station in Downtown.",
+   "value": 5820
+  },
+  {
+   "id": "room_key_13",
+   "name": "Room Key",
+   "rarity": "Legendary",
+   "place": "Strip Club",
+   "desc": "Opens the VIP room in the Strip Club.",
+   "value": 2570
+  },
+  {
+   "id": "safe_key_11",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Caf\u00e9 \u00b7 Downtown",
+   "desc": "Opens the safe in the Caf\u00e9 in Downtown.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_6",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Caf\u00e9 \u00b7 Sunny Beach",
+   "desc": "Opens the safe in the Caf\u00e9 on the pier in Sunny Beach.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_4",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Convenience Store (north) \u00b7 Downtown",
+   "desc": "Opens the safe in the Convenience Store in Northern Downtown.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_8",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Convenience Store (central) \u00b7 Downtown",
+   "desc": "Opens the safe in the Convenience Store in Central Downtown.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_9",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Convenience Store \u00b7 Sunny Beach",
+   "desc": "Opens the safe in the Convenience Store in Sunny Beach.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_14",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Cottages \u00b7 Loraine Hills",
+   "desc": "Opens the safe in one of the Cottages in Loraine Hills.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_13",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Electronics Store \u00b7 Sunny Beach",
+   "desc": "Opens the safe in the Electronics Store in Sunny Beach.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_12",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Gas Station \u00b7 Downtown",
+   "desc": "Opens the safe in the Gas Station in Downtown.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_7",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Mansion \u00b7 Loraine Hills",
+   "desc": "Opens the safe in the Mansion in Loraine Hills.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_10",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Pharmacy \u00b7 Downtown",
+   "desc": "Opens the safe in the Pharmacy in Downtown.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_5",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Pharmacy \u00b7 Sunny Beach",
+   "desc": "Opens the safe in the Pharmacy in Sunny Beach.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_2",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Reef Hotel \u00b7 Sunny Beach",
+   "desc": "Opens the safe in the Reef Hotel in Sunny Beach.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_1",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Seasons Hotel \u00b7 Sunny Beach",
+   "desc": "Opens the safe in the Seasons Hotel in Sunny Beach.",
+   "value": 500
+  },
+  {
+   "id": "safe_key_3",
+   "name": "Safe Key",
+   "rarity": "Uncommon",
+   "place": "Strip Club",
+   "desc": "Opens the safe in the Strip Club.",
+   "value": 500
+  },
+  {
+   "id": "yacht_key_1",
+   "name": "Yacht Key",
+   "rarity": "Exotic",
+   "place": "Yacht",
+   "desc": "Access to a floating palace. Sell it to someone who can steal a yacht.",
+   "value": 2000000
+  }
+ ]
+}

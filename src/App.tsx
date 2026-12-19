@@ -6,6 +6,7 @@ import { useLocal } from "./store";
 import DetectPage from "./Detect";
 import CollectionsPage from "./pages/Collections";
 import CrewPage from "./pages/Crew";
+import KeysPage from "./pages/Keys";
 import SentencePage from "./pages/Sentence";
 import Snow from "./Snow";
 import { exportProgress, importProgress } from "./backup";
@@ -17,6 +18,7 @@ import { Icon, type IconName } from "./Icons";
 const TABS: { id: string; label: string; icon: IconName }[] = [
   { id: "scan", label: "Scan", icon: "scan" },
   { id: "collections", label: "Collections", icon: "layers" },
+  { id: "keys", label: "Keys", icon: "key" },
   { id: "crew", label: "Crew", icon: "crew" },
   { id: "sentence", label: "Sentence", icon: "scales" },
   { id: "servers", label: "Servers", icon: "servers" },
@@ -70,6 +72,7 @@ export default function App() {
         {!data && !error && <p className="muted pad">Loading…</p>}
         {data && tab === "scan" && <DetectPage data={data} inv={inv} />}
         {data && tab === "collections" && <CollectionsPage data={data} inv={inv} />}
+        {data && tab === "keys" && <KeysPage data={data} inv={inv} sync={sync} />}
         {data && tab === "crew" && <CrewPage data={data} inv={inv} sync={sync} />}
         {tab === "sentence" && <SentencePage />}
         {tab === "servers" && <ServersPage />}
@@ -220,7 +223,7 @@ function StatsBar({ data, inv }: { data: GameData; inv: Inventory }) {
         <strong>
           <Icon name="refresh" /> {armed ? "SURE?" : "NEW WIPE"}
         </strong>
-        <small>{armed ? "Click again to clear everything" : "Reset all collections"}</small>
+        <small>{armed ? "Click again to clear everything" : "Reset collections and keys"}</small>
       </button>
     </section>
   );

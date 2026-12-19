@@ -35,8 +35,19 @@ export interface Origin {
   places: string;
 }
 
+export interface KeyItem {
+  id: string;
+  name: string;
+  rarity: "Uncommon" | "Epic" | "Legendary" | "Exotic";
+  place: string;
+  desc: string;
+  value: number;
+}
+
 export interface GameData {
   catalog: Catalog;
+  keys: KeyItem[];
+  keysById: Map<string, KeyItem>;
   itemsById: Map<string, Item>;
   origins: Record<string, Origin[]>;
 }
@@ -136,13 +147,17 @@ export async function loadGameData(): Promise<GameData> {
       if (!r.ok) throw new Error(`Could not load ${f}`);
       return r.json();
     });
-  const [catalog, origins, i18n] = await Promise.all([
+  const [catalog, origins, i18n, keyData] = await Promise.all([
     get("catalog.json"),
     get("origins.json"),
     get("origins-i18n.json"),
+    get("keys.json"),
   ]);
+  const keys = (keyData.keys as KeyItem[]).sort((a, b) => b.value - a.value || a.place.localeCompare(b.place));
   return {
     catalog,
+    keys,
+    keysById: new Map(keys.map((k) => [k.id, k])),
     itemsById: new Map((catalog as Catalog).items.map((i) => [i.id, i])),
     origins: parseOrigins(origins.items, i18n),
   };

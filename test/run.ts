@@ -11,7 +11,8 @@ const catalog = JSON.parse(fs.readFileSync(`${root}/public/data/catalog.json`, "
 const distract: string[] = JSON.parse(fs.readFileSync(`${root}/public/data/distractors.json`, "utf8"));
 const png = (f: string) => { const p = PNG.sync.read(fs.readFileSync(f)); return { width: p.width, height: p.height, data: p.data }; };
 let t = performance.now();
-const items = catalog.items.map((i: any) => buildTemplate(i.id, png(`${root}/public/data/icons/${i.id}.png`))).filter(Boolean) as Template[];
+const keyIds: string[] = JSON.parse(fs.readFileSync(`${root}/public/data/keys.json`, "utf8")).keys.map((k: any) => k.id);
+const items = [...catalog.items.map((i: any) => i.id), ...keyIds].map((id: string) => ({ id })).map((i: any) => buildTemplate(i.id, png(`${root}/public/data/icons/${i.id}.png`))).filter(Boolean) as Template[];
 const dis = distract.map((d) => buildTemplate(d, png(`${root}/public/data/distractors/${d}.png`))).filter(Boolean) as Template[];
 console.log(`templates ${items.length}+${dis.length} in ${(performance.now() - t) | 0} ms`);
 const det = new Detector(items, dis);

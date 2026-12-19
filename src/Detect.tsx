@@ -5,6 +5,7 @@ import { DetectorPool, type DetectResult } from "./detect/pool";
 import type { RGBA } from "./detect/detector";
 
 const TIER_COLOR: Record<Tier, string> = { basic: "#6fd3a0", purple: "#b98cff", gold: "#f3c35b" };
+const KEY_COLOR = "#5fd0ff";
 const RATES = [
   { label: "Eco (every 2 s)", ms: 2000 },
   { label: "1 per second", ms: 1000 },
@@ -17,7 +18,7 @@ function getPool(data: GameData) {
   pool ??= fetch(new URL("data/distractors.json", new URL(import.meta.env.BASE_URL, location.href)).href)
     .then((r) => r.json())
     .then(async (d: string[]) => {
-      const p = new DetectorPool(data.catalog.items.map((i) => i.id), d);
+      const p = new DetectorPool([...data.catalog.items.map((i) => i.id), ...data.keys.map((k) => k.id)], d);
       await p.ready;
       return p;
     });
@@ -59,7 +60,7 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
       .then(() => {
         if (gone) return;
         setReady(true);
-        setStatus(`Ready (${((performance.now() - t0) / 1000).toFixed(1)} s to load ${data.catalog.items.length} item icons). Everything runs on your PC; no image leaves it.`);
+        setStatus(`Ready (${((performance.now() - t0) / 1000).toFixed(1)} s to load ${data.catalog.items.length + data.keys.length} item and key icons). Everything runs on your PC; no image leaves it.`);
       })
       .catch((e) => setStatus(`The recognizer failed to load: ${e}`));
     return () => {
@@ -134,7 +135,7 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
     ctx.setLineDash([]);
     for (const d of result.detections) {
       const tier = data.itemsById.get(d.id)?.tier ?? "basic";
-      ctx.strokeStyle = TIER_COLOR[tier];
+      ctx.strokeStyle = data.keysById.has(d.id) ? KEY_COLOR : TIER_COLOR[tier];
       ctx.lineWidth = lw * 1.5;
       const pad = lw * 2;
       ctx.strokeRect(d.box[0] - pad, d.box[1] - pad, d.box[2] - d.box[0] + pad * 2, d.box[3] - d.box[1] + pad * 2);
@@ -194,6 +195,7 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
 
   const byTier = (t: Tier) => (result?.detections ?? []).filter((d) => data.itemsById.get(d.id)?.tier === t).length;
   const byZone = (k: string) => (result?.detections ?? []).filter((d) => d.zone === k).length;
+  const keysFound = (result?.detections ?? []).filter((d) => data.keysById.has(d.id)).length;
 
   // sets the found items belong to, with what's still missing (counting your tracker too)
   const sets = useMemo(() => {
@@ -270,7 +272,7 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
           }}
         >
           <strong>Drop a ROB RUN screenshot here, or paste one with Ctrl+V</strong>
-          <span>Open your bag, a storage or the car trunk in game first. Collection items get framed in their tier's colour.</span>
+          <span>Open your bag, a storage or the car trunk in game first. Collection items get framed in their tier's colour, keys in blue.</span>
         </div>
       )}
 
@@ -282,8 +284,12 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
           <aside className="side">
             <div className="stats">
               <div className="stat">
-                <span className="stat-value">{result.detections.length}</span>
+                <span className="stat-value">{result.detections.length - keysFound}</span>
                 <span className="stat-label">Collection items to keep</span>
+              </div>
+              <div className="stat">
+                <span className="stat-value" style={{ color: KEY_COLOR }}>{keysFound}</span>
+                <span className="stat-label">Keys</span>
               </div>
               {TIERS.map((t) => (
                 <div className="stat" key={t.tier}>

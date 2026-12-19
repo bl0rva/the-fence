@@ -1,0 +1,15 @@
+import puppeteer from "puppeteer-core";
+const b = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const p = await b.newPage(); await p.setViewport({ width: 1400, height: 1000 });
+await p.goto("http://localhost:4173/#keys"); await new Promise(r=>setTimeout(r,800));
+await p.evaluate(() => { localStorage.setItem("robrun.inventory.v1", JSON.stringify({ vip_key_5: 2, room_key_6: 1, safe_key_3: 3, yacht_key_1: 1 })); localStorage.setItem("fence.snow","false"); });
+await p.reload(); await p.waitForSelector(".key-card");
+const text = async () => p.evaluate(() => [...document.querySelectorAll(".keys-stats .stat-value")].map(e=>e.textContent));
+console.log("before", await text());
+const btns = await p.$$(".key-card.have .run-btn"); await btns[0].click(); await new Promise(r=>setTimeout(r,200));
+console.log("after run", await text(), await p.$eval(".key-last", e=>e.textContent));
+console.log("stored", await p.evaluate(()=>localStorage.getItem("fence.keyRuns")?.length>5), await p.evaluate(()=>localStorage.getItem("robrun.inventory.v1")));
+await p.screenshot({ path: "/tmp/keys/page.png" });
+await p.click(".key-last .link-btn"); await new Promise(r=>setTimeout(r,200));
+console.log("after undo", await text(), !!(await p.$(".key-last")));
+await b.close();
