@@ -11,52 +11,12 @@ interface Member {
   at: number;
 }
 
-// A crew code packs your item counts by catalogue position: "FENCE1.<name>.<base64>"
-function encode(name: string, counts: Record<string, number>, ids: string[]): string {
-  const bytes = new Uint8Array(ids.length);
-  ids.forEach((id, i) => (bytes[i] = Math.min(255, counts[id] ?? 0)));
-  let s = "";
-  bytes.forEach((b) => (s += String.fromCharCode(b)));
-  return `FENCE1.${encodeURIComponent(name || "Friend")}.${btoa(s).replace(/=+$/, "")}`;
-}
-
-function decode(code: string, ids: string[]): Member | null {
-  const m = code.trim().match(/^FENCE1\.([^.]*)\.([A-Za-z0-9+/]+)$/);
-  if (!m) return null;
-  try {
-    const raw = atob(m[2]);
-    const items: Record<string, number> = {};
-    for (let i = 0; i < Math.min(raw.length, ids.length); i++) if (raw.charCodeAt(i)) items[ids[i]] = raw.charCodeAt(i);
-    return { name: decodeURIComponent(m[1]) || "Friend", items, at: Date.now() };
-  } catch {
-    return null;
-  }
-}
-
 export default function CrewPage({ data, inv, sync }: { data: GameData; inv: Inventory; sync: CrewSync }) {
-  const ids = useMemo(() => data.catalog.items.map((i) => i.id), [data]);
   const [name] = useLocal("fence.name", "");
-  const [codeCrew, setCrew] = useLocal<Member[]>("fence.crew", []);
-  // Live members first; a pasted code for someone who is also live is dropped.
-  const crew = useMemo<(Member & { live?: boolean })[]>(() => {
-    const live = sync.members.map((m) => ({ name: m.name, items: m.items, at: m.at, live: true }));
-    const liveNames = new Set(live.map((m) => m.name));
-    return [...live, ...codeCrew.filter((m) => !liveNames.has(m.name))];
-  }, [sync.members, codeCrew]);
+  const crew = useMemo<Member[]>(() => sync.members.map((m) => ({ name: m.name, items: m.items, at: m.at })), [sync.members]);
   const [joinCode, setJoinCode] = useState("");
   const [crewCopied, setCrewCopied] = useState(false);
-  const [paste, setPaste] = useState("");
   const [msg, setMsg] = useState("");
-  const [copied, setCopied] = useState(false);
-  const myCode = encode(name, inv.counts, ids);
-
-  const add = () => {
-    const m = decode(paste, ids);
-    if (!m) return setMsg("That doesn't look like a crew code. It starts with FENCE1.");
-    setCrew((c) => [...c.filter((x) => x.name !== m.name), m]);
-    setPaste("");
-    setMsg(`Added ${m.name}.`);
-  };
 
   // What each friend can hand you, best first: items that finish a set come first.
   const tips = useMemo(() => {
@@ -98,16 +58,17 @@ export default function CrewPage({ data, inv, sync }: { data: GameData; inv: Inv
       {syncAvailable && (
         <section className="panel live-crew">
           <div>
-            <h2 className="h2">
-              Live crew{" "}
+            <h1 className="title">
+              Crew{" "}
               {sync.crewId && <span className={`live-dot ${sync.status}`}>{sync.status === "live" ? "LIVE" : sync.status === "error" ? "OFFLINE" : "CONNECTING"}</span>}
-            </h2>
+            </h1>
             <p className="sub">
               {sync.crewId
                 ? `Everyone in your crew sees each other's items update as you play. ${sync.members.length ? `${sync.members.length} other member${sync.members.length > 1 ? "s" : ""} connected.` : "Share the code below so friends can join."}`
                 : "Start a crew and share its code, or join a friend's. Your items then update for everyone automatically."}
             </p>
             {sync.error && <p className="hint err">Sync problem: {sync.error}</p>}
+            {msg && <p className="hint">{msg}</p>}
           </div>
           {sync.crewId ? (
             <div className="code-box">
@@ -156,42 +117,6 @@ export default function CrewPage({ data, inv, sync }: { data: GameData; inv: Inv
           )}
         </section>
       )}
-      <section className="panel crew-codes">
-        <div>
-          <h1 className="title">{syncAvailable ? "Share codes" : "Crew"}</h1>
-          <p className="sub">
-            Swap crew codes with your friends to see who holds what, and who can pass you the piece that finishes a set. Codes are a snapshot: send a new one after a big haul.
-          </p>
-        </div>
-        <div className="code-box">
-          <label>Your crew code{name ? ` (${name})` : " (set your name in the bar above)"}</label>
-          <div className="code-row">
-            <input readOnly value={myCode} onFocus={(e) => e.target.select()} aria-label="Your crew code" />
-            <button
-              className="primary"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(myCode);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 2000);
-                } catch {
-                  setMsg("Copy was blocked. Select the code and press Ctrl+C.");
-                }
-              }}
-            >
-              <Icon name="copy" /> {copied ? "Copied" : "Copy"}
-            </button>
-          </div>
-          <label>Add a friend's code</label>
-          <div className="code-row">
-            <input value={paste} placeholder="FENCE1.BIGGY.…" onChange={(e) => setPaste(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
-            <button className="primary" onClick={add}>
-              <Icon name="plus" /> Add
-            </button>
-          </div>
-          {msg && <p className="hint">{msg}</p>}
-        </div>
-      </section>
 
       {crew.length > 0 && (
         <section className="panel">
@@ -236,13 +161,7 @@ export default function CrewPage({ data, inv, sync }: { data: GameData; inv: Inv
                   {crew.map((m) => (
                     <th key={m.name}>
                       {m.name}{" "}
-                      {m.live ? (
-                        <span className="live-dot live" title="Live">●</span>
-                      ) : (
-                      <button className="mini" onClick={() => setCrew((c) => c.filter((x) => x.name !== m.name))} aria-label={`Remove ${m.name}`}>
-                        <Icon name="trash" size={14} />
-                      </button>
-                      )}
+                      <span className="live-dot live" title="Live">●</span>
                     </th>
                   ))}
                 </tr>
