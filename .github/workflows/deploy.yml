@@ -3,8 +3,9 @@ on:
   push:
     branches: [main]
   schedule:
-    # Refreshes the NA Veterans server list (and Steam news) every 10 minutes.
-    - cron: "*/10 * * * *"
+    # Refreshes the NA Veterans server list (and Steam news) about every 10 minutes.
+    # Odd minutes on purpose: GitHub drops many runs scheduled on round minutes.
+    - cron: "3,13,23,33,43,53 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
