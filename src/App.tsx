@@ -36,6 +36,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState(tabFromHash);
   const [snow, setSnow] = useLocal("fence.snow", true);
+  const [scanning, setScanning] = useState(false);
   const inv = useInventory();
   const [myName] = useLocal("fence.name", "");
   const sync = useCrewSync(myName, inv.counts);
@@ -62,6 +63,7 @@ export default function App() {
             <a key={t.id} href={`#${t.id}`} className={tab === t.id ? "tab on" : "tab"}>
               <Icon name={t.icon} />
               {t.label}
+              {t.id === "scan" && scanning && <span className="live-dot" title="Live scan running" />}
             </a>
           ))}
         </nav>
@@ -70,7 +72,12 @@ export default function App() {
       <main>
         {error && <p className="error">{error}</p>}
         {!data && !error && <p className="muted pad">Loading…</p>}
-        {data && tab === "scan" && <DetectPage data={data} inv={inv} />}
+        {/* the scanner stays mounted on every tab, so a live screen share keeps scanning */}
+        {data && (
+          <div hidden={tab !== "scan"}>
+            <DetectPage data={data} inv={inv} onLive={setScanning} />
+          </div>
+        )}
         {data && tab === "collections" && <CollectionsPage data={data} inv={inv} />}
         {data && tab === "keys" && <KeysPage data={data} inv={inv} sync={sync} />}
         {data && tab === "crew" && <CrewPage data={data} inv={inv} sync={sync} />}

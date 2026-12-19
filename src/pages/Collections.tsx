@@ -21,7 +21,7 @@ type Sort = "game" | "az" | "progress";
 export const TIER_LABEL: Record<Tier, string> = { basic: "Basic", purple: "Purple", gold: "Gold" };
 
 export default function CollectionsPage({ data, inv }: { data: GameData; inv: Inventory }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useLocal("fence.col.query", "");
   const [tier, setTier] = useLocal<"all" | Tier>("fence.col.tier", "all");
   const [status, setStatus] = useLocal<Status>("fence.col.status", "all");
   const [sort, setSort] = useLocal<Sort>("fence.col.sort", "game");

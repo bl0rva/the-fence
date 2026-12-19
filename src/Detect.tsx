@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { TIERS, iconUrl, money, progressOf, setNickname, type GameData, type Tier } from "./data";
 import type { Inventory } from "./inventory";
 import { DetectorPool, type DetectResult } from "./detect/pool";
 import type { RGBA } from "./detect/detector";
+import { useLocal } from "./store";
 
 const TIER_COLOR: Record<Tier, string> = { basic: "#6fd3a0", purple: "#b98cff", gold: "#f3c35b" };
 const KEY_COLOR = "#5fd0ff";
@@ -25,6 +27,48 @@ function getPool(data: GameData) {
   return pool;
 }
 
+// Timers in a Web Worker keep ticking when the site's tab is in the background or covered by the
+// game; timers on the page itself get slowed to about once a minute by the browser after a while.
+let ticker: Worker | null = null;
+let tickId = 0;
+const waiting = new Map<number, () => void>();
+function sleep(ms: number): Promise<void> {
+  if (!ticker) {
+    try {
+      const src = "onmessage=(e)=>setTimeout(()=>postMessage(e.data.id),e.data.ms)";
+      ticker = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+      ticker.onmessage = (e) => {
+        waiting.get(e.data)?.();
+        waiting.delete(e.data);
+      };
+    } catch {
+      return new Promise((r) => setTimeout(r, ms));
+    }
+  }
+  const id = ++tickId;
+  return new Promise((r) => {
+    waiting.set(id, r);
+    ticker!.postMessage({ id, ms });
+  });
+}
+
+// Grab a frame straight from the shared screen. ImageCapture reads the stream itself, so it keeps
+// working when the page isn't visible; the hidden <video> is the fallback.
+interface GrabCapture { grabFrame(): Promise<ImageBitmap> }
+async function grab(track: MediaStreamTrack | undefined, v: HTMLVideoElement | null): Promise<{ src: CanvasImageSource; w: number; h: number; close?: () => void } | null> {
+  const IC = (window as unknown as { ImageCapture?: new (t: MediaStreamTrack) => GrabCapture }).ImageCapture;
+  if (track && IC && track.readyState === "live") {
+    try {
+      const bmp = await new IC(track).grabFrame();
+      return { src: bmp, w: bmp.width, h: bmp.height, close: () => bmp.close() };
+    } catch {
+      /* fall back to the video */
+    }
+  }
+  if (v && v.videoWidth) return { src: v, w: v.videoWidth, h: v.videoHeight };
+  return null;
+}
+
 function frameOf(source: CanvasImageSource, w: number, h: number): { img: RGBA; canvas: HTMLCanvasElement } {
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -35,7 +79,7 @@ function frameOf(source: CanvasImageSource, w: number, h: number): { img: RGBA; 
   return { img: { width: w, height: h, data: d.data }, canvas };
 }
 
-export default function DetectPage({ data, inv }: { data: GameData; inv: Inventory }) {
+export default function DetectPage({ data, inv, onLive }: { data: GameData; inv: Inventory; onLive?: (live: boolean) => void }) {
   const [status, setStatus] = useState("Loading the item recognizer…");
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,7 +87,7 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
   const [shot, setShot] = useState<HTMLCanvasElement | null>(null);
   const [live, setLive] = useState(false);
   const [rate, setRate] = useState(1000);
-  const [auto, setAuto] = useState(false);
+  const [auto, setAuto] = useLocal("fence.autoMark", true);
   const [marked, setMarked] = useState(false);
   const [drag, setDrag] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -52,8 +96,6 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const autoRef = useRef(auto);
   autoRef.current = auto;
-  // detections from the previous live frame, to only auto-mark items that hold still
-  const prevRef = useRef<DetectResult["detections"]>([]);
 
   useEffect(() => {
     let gone = false;
@@ -76,8 +118,19 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
     return c;
   }, [result]);
 
+  // the live loop keeps one copy of run(); read the tracker through a ref so it's never stale
+  const invRef = useRef(inv);
+  invRef.current = inv;
+  // what the last live frame added on its own, so the next frame can take back a fluke
+  const bumpRef = useRef<{ id: string; from: number; to: number; zones: string; ttl: number }[]>([]);
+  const [added, setAdded] = useState<{ id: string; n: number; at: number }[]>([]);
+  const noteAdded = (list: { id: string; n: number }[]) => {
+    if (list.length) setAdded((a) => [...list.map((x) => ({ ...x, at: Date.now() })), ...a].slice(0, 8));
+  };
+  const [pip, setPip] = useState<Window | null>(null);
   const markFound = (c: Record<string, number>) => {
-    for (const [id, n] of Object.entries(c)) if (inv.count(id) < n) inv.set(id, n);
+    const t = invRef.current;
+    for (const [id, n] of Object.entries(c)) if (t.count(id) < n) t.set(id, n);
   };
 
   async function run(source: CanvasImageSource, w: number, h: number, reset: boolean, fromLive = false) {
@@ -89,18 +142,36 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
       setResult(r);
       setMarked(false);
       if (autoRef.current) {
-        // Only count an item once it sits in the same spot two frames in a row. An item being
-        // dragged (a second copy under the cursor) or a menu fading in can't bump your counts.
-        const prev = reset ? [] : prevRef.current;
-        const still = !fromLive ? r.detections : r.detections.filter((d) =>
-          prev.some((p) => p.id === d.id && Math.abs(p.box[0] - d.box[0]) + Math.abs(p.box[1] - d.box[1]) <= 12),
-        );
         const c: Record<string, number> = {};
-        for (const d of still) c[d.id] = (c[d.id] ?? 0) + 1;
-        markFound(c);
-        setMarked(still.length === r.detections.length);
+        for (const d of r.detections) c[d.id] = (c[d.id] ?? 0) + 1;
+        if (fromLive) {
+          // Found items are added straight away. For the next few scans, if the same inventory
+          // shows fewer of an item we just added (a dragged item shows a second copy under the
+          // cursor for a moment), that addition is taken back.
+          const t = invRef.current;
+          const zones = r.zones.map((z) => z.key).sort().join();
+          const now: Record<string, number> = {};
+          const keep: typeof bumpRef.current = [];
+          for (const b of reset ? [] : bumpRef.current) {
+            const seen = c[b.id] ?? 0;
+            if (b.zones === zones && seen < b.to && t.count(b.id) === b.to) {
+              t.set(b.id, Math.max(b.from, seen));
+              now[b.id] = Math.max(b.from, seen);
+            } else if (b.ttl > 1) keep.push({ ...b, ttl: b.ttl - 1 });
+          }
+          const bumps: typeof bumpRef.current = [];
+          for (const [id, n] of Object.entries(c)) {
+            const have = now[id] ?? t.count(id);
+            if (have < n) {
+              bumps.push({ id, from: have, to: n, zones, ttl: 3 });
+              t.set(id, n);
+            }
+          }
+          bumpRef.current = [...keep.filter((k) => !bumps.some((b) => b.id === k.id)), ...bumps];
+          noteAdded(bumps.map((b) => ({ id: b.id, n: b.to })));
+        } else markFound(c);
+        setMarked(true);
       }
-      prevRef.current = r.detections;
       setStatus(
         r.zones.length
           ? `Checked in ${(r.ms / 1000).toFixed(1)} s · ${r.zones.map((z) => z.label).join(" + ")} found`
@@ -158,14 +229,15 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
     let first = true;
     const loop = async () => {
       while (!stop) {
-        const v = videoRef.current;
         const t = performance.now();
-        if (v && v.videoWidth) {
-          await run(v, v.videoWidth, v.videoHeight, first, true);
+        const f = await grab(streamRef.current?.getVideoTracks()[0], videoRef.current);
+        if (f && !stop) {
+          await run(f.src, f.w, f.h, first, true);
+          f.close?.();
           first = false;
         }
         const wait = Math.max(50, rate - (performance.now() - t));
-        await new Promise((r) => setTimeout(r, wait));
+        await sleep(wait);
       }
     };
     loop();
@@ -177,7 +249,7 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
 
   async function startShare() {
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 5 }, audio: false });
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 5, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false });
       streamRef.current = stream;
       const v = document.createElement("video");
       v.muted = true;
@@ -193,14 +265,29 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
     }
   }
 
+  async function openMini() {
+    const dpip = (window as unknown as { documentPictureInPicture?: { requestWindow(o: { width: number; height: number }): Promise<Window> } }).documentPictureInPicture;
+    if (!dpip) {
+      setStatus("Your browser can't pop out a mini window. It works in Chrome and Edge on PC.");
+      return;
+    }
+    const w = await dpip.requestWindow({ width: 320, height: 300 });
+    for (const el of document.querySelectorAll('link[rel="stylesheet"], style')) w.document.head.appendChild(el.cloneNode(true));
+    w.document.body.className = "mini-body";
+    w.addEventListener("pagehide", () => setPip(null));
+    setPip(w);
+  }
+
   function stopShare() {
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
     videoRef.current = null;
     setLive(false);
+    bumpRef.current = [];
   }
 
   useEffect(() => stopShare, []);
+  useEffect(() => onLive?.(live), [live, onLive]);
 
   const byTier = (t: Tier) => (result?.detections ?? []).filter((d) => data.itemsById.get(d.id)?.tier === t).length;
   const byZone = (k: string) => (result?.detections ?? []).filter((d) => d.zone === k).length;
@@ -216,8 +303,41 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
       .sort((a, b) => b.p.ratio - a.p.ratio);
   }, [counts, data, inv]);
 
+  const mini = pip
+    ? createPortal(
+        <div className="mini">
+          <div className="mini-head">
+            <span className={live ? "mini-state on" : "mini-state"}>{live ? (busy ? "● Scanning" : "● Live") : "○ Not sharing"}</span>
+            {live ? (
+              <button className="danger" onClick={stopShare}>Stop</button>
+            ) : (
+              <button className="primary" onClick={() => pip.close()}>Close</button>
+            )}
+          </div>
+          {result && live && (
+            <p className="mini-line">
+              {result.zones.length ? result.zones.map((z) => z.label).join(" + ") : "No inventory open"} · {result.detections.length - keysFound} items · {keysFound} keys
+            </p>
+          )}
+          <h4>Just added</h4>
+          {added.length === 0 && <p className="muted mini-line">Nothing yet. Open your bag or a storage in game.</p>}
+          <ul className="mini-list">
+            {added.map((a) => (
+              <li key={a.id + a.at}>
+                <img src={iconUrl(a.id)} alt="" />
+                <span>{data.itemsById.get(a.id)?.name ?? (data.keysById.get(a.id) ? `${data.keysById.get(a.id)!.place} key` : a.id)}</span>
+                <b>×{a.n}</b>
+              </li>
+            ))}
+          </ul>
+        </div>,
+        pip.document.body,
+      )
+    : null;
+
   return (
     <>
+      {mini}
       <section className="toolbar detect-bar">
         <h1 className="title" style={{ marginBottom: 10 }}>Scan</h1>
         <div className="controls">
@@ -229,9 +349,16 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
               Share your game window
             </button>
           ) : (
-            <button className="danger" onClick={stopShare}>
-              Stop sharing
-            </button>
+            <>
+              <button className="danger" onClick={stopShare}>
+                Stop sharing
+              </button>
+              {!pip && (
+                <button className="primary ghost" onClick={openMini}>
+                  Pop out mini window
+                </button>
+              )}
+            </>
           )}
           <label className="select">
             Speed
@@ -245,7 +372,8 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
           </label>
           <label className="check">
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-            Mark found items in my tracker automatically
+            Add found items to my tracker automatically
+            <small className="muted"> (turn off while looting crates or bodies)</small>
           </label>
           <input
             ref={fileRef}

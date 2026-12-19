@@ -94,7 +94,7 @@ export default function ServersPage() {
   const [pinned, setPinned] = useLocal<number | null>("fence.pinnedServer", null);
   const [alerts, setAlerts] = useLocal("fence.serverAlerts", false);
   const [seen, setSeen] = useLocal<number[]>("fence.seenServers", []);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useLocal("fence.srv.query", "");
   const [fresh, setFresh] = useState<Server[]>([]);
   const lastIds = useRef<Set<number> | null>(null);
   const alertsRef = useRef(alerts);

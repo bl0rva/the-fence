@@ -1,0 +1,10 @@
+import puppeteer from "puppeteer-core";
+const b = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const p = await b.newPage(); await p.goto("http://localhost:4173/#keys"); await p.waitForSelector(".key-card");
+await p.evaluate(() => [...document.querySelectorAll(".seg button")].find(x => x.textContent === "On hand").click());
+await p.evaluate(() => { location.hash = "collections"; }); await new Promise(r => setTimeout(r, 500));
+await p.evaluate(() => { location.hash = "keys"; }); await new Promise(r => setTimeout(r, 500));
+console.log("after tab switch:", await p.evaluate(() => document.querySelector(".seg button.on")?.textContent));
+await p.reload(); await new Promise(r => setTimeout(r, 1500));
+console.log("after reload:", await p.evaluate(() => document.querySelector(".seg button.on")?.textContent));
+await b.close();

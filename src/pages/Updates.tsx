@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { dataUrl } from "../data";
+import { useLocal } from "../store";
 import { Icon } from "../Icons";
 
 interface Post {
@@ -20,7 +21,7 @@ const TAGS = ["Patch", "Hotfix", "Event", "Servers", "Launch", "News"];
 export default function UpdatesPage() {
   const [feed, setFeed] = useState<Feed | null>(null);
   const [failed, setFailed] = useState(false);
-  const [tag, setTag] = useState("All");
+  const [tag, setTag] = useLocal("fence.upd.tag", "All");
   useEffect(() => {
     fetch(dataUrl("updates.json"))
       .then((r) => (r.ok ? r.json() : Promise.reject()))
