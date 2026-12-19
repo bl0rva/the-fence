@@ -131,11 +131,7 @@ export default function ServersPage() {
           <div>
             <h1 className="title">Servers</h1>
             <p className="sub">
-              North America · Veterans. Live list from{" "}
-              <a href="https://robrunserverlist.com/" target="_blank" rel="noreferrer">
-                robrunserverlist.com
-              </a>
-              , refreshed about every 10 minutes.
+              North America · Veterans.
             </p>
           </div>
           <button className={alerts ? "alert-btn on" : "alert-btn"} onClick={toggleAlerts}>
