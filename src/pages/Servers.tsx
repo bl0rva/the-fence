@@ -25,9 +25,10 @@ interface Feed {
   closed: { id: number; name: string; startTs: number; lastSeen: number }[];
 }
 
-// Straight from robrunserverlist.com when their API lets browsers read it (CORS); otherwise the
-// copy the site's GitHub Action saves into data/servers.json. One try per page load, so a
-// blocked API doesn't keep erroring.
+// Live from robrunserverlist.com through our Cloudflare Worker relay (it asks them at most once a
+// minute). If the relay is down, the copy the site's GitHub Action saves into data/servers.json.
+// One failed try per page load, so a broken relay doesn't keep erroring.
+const RELAY = "https://the-fence-servers.bl0rva.workers.dev/";
 let directBlocked = false;
 function toFeed(json: any): Feed | null {
   const region = json?.regions?.find((r: { id: string }) => r.id === "na");
@@ -51,7 +52,7 @@ function toFeed(json: any): Feed | null {
 async function loadFeed(): Promise<Feed> {
   if (!directBlocked) {
     try {
-      const res = await fetch("https://robrunserverlist.com/api/servers", { cache: "no-store" });
+      const res = await fetch(RELAY, { cache: "no-store" });
       const feed = res.ok ? toFeed(await res.json()) : null;
       if (feed) return feed;
     } catch {

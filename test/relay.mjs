@@ -1,0 +1,10 @@
+import puppeteer from "puppeteer-core";
+import fs from "node:fs";
+const b = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const p = await b.newPage(); await p.setRequestInterception(true);
+const live = { ok: true, updatedAt: Date.now(), regions: [{ id: "na", types: { veterans: { fetchedAt: Date.now(), servers: [{ id: 9999, name: "Relay Test City", occupancy: 1, startTs: Date.now() - 60000 }] } } }] };
+let hits = 0;
+p.on("request", (r) => { if (r.url().includes("workers.dev")) { hits++; r.respond({ status: 200, headers: { "Access-Control-Allow-Origin": "*" }, contentType: "application/json", body: JSON.stringify(live) }); } else r.continue(); });
+await p.goto("http://localhost:4173/#servers"); await new Promise(r=>setTimeout(r,1500));
+console.log("relay hits", hits, "shows relay server:", await p.evaluate(()=>document.body.innerText.includes("Relay Test City")));
+await b.close();
