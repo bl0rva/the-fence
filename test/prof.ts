@@ -1,0 +1,10 @@
+import fs from "node:fs";
+import jpeg from "jpeg-js";
+import * as D from "../src/detect/detector";
+const raw = jpeg.decode(fs.readFileSync("/tmp/ref/samples/grid_probe.jpg"), { useTArray: true, formatAsRGBA: true });
+const img = { width: raw.width, height: raw.height, data: raw.data };
+const g: any = (D as any);
+let t = performance.now();
+const det = new D.Detector([], []);
+const r = det.analyze(img);
+console.log("grid only", (performance.now() - t) | 0, JSON.stringify(r.zones));

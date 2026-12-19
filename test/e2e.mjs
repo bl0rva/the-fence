@@ -1,0 +1,18 @@
+import puppeteer from "puppeteer-core";
+const b = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"], headless: true });
+const p = await b.newPage();
+await p.setViewport({ width: 1400, height: 1000 });
+p.on("console", (m) => console.log("console:", m.text()));
+p.on("pageerror", (e) => console.log("pageerror:", e.message));
+await p.goto("http://localhost:4173/#detect");
+await p.waitForFunction(() => document.querySelector(".hint")?.textContent?.startsWith("Ready"), { timeout: 120000 });
+console.log(await p.$eval(".hint", (e) => e.textContent));
+const input = await p.$("input[type=file]");
+await input.uploadFile(process.argv[2]);
+const t = Date.now();
+await p.waitForSelector(".detect-grid", { timeout: 120000 });
+await p.waitForFunction(() => document.querySelector(".hint")?.textContent?.includes("Checked"), { timeout: 120000 });
+console.log("detect ms", Date.now() - t, await p.$eval(".hint", (e) => e.textContent));
+console.log(await p.$eval(".side .stats", (e) => e.innerText.replace(/\n/g, " | ")));
+await p.screenshot({ path: process.argv[3], fullPage: true });
+await b.close();

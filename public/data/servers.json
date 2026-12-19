@@ -1,0 +1,527 @@
+{
+ "region": "na",
+ "type": "veterans",
+ "updatedAt": 1797646273000,
+ "nextScheduledTs": 1797728400000,
+ "servers": [
+  {
+   "id": 1809,
+   "name": "Broken Springs",
+   "occupancy": 1,
+   "startTs": 1797642505000,
+   "scheduled": false
+  },
+  {
+   "id": 2236,
+   "name": "San Rio",
+   "occupancy": 1,
+   "startTs": 1797642000000,
+   "scheduled": true
+  },
+  {
+   "id": 4469,
+   "name": "Coastal Rio",
+   "occupancy": 1,
+   "startTs": 1797634478000,
+   "scheduled": false
+  },
+  {
+   "id": 5743,
+   "name": "Desert Laguna",
+   "occupancy": 1,
+   "startTs": 1797630776000,
+   "scheduled": false
+  },
+  {
+   "id": 2547,
+   "name": "Grand Cerro",
+   "occupancy": 1,
+   "startTs": 1797623398000,
+   "scheduled": false
+  },
+  {
+   "id": 6978,
+   "name": "Los Cerro",
+   "occupancy": 1,
+   "startTs": 1797613452000,
+   "scheduled": false
+  },
+  {
+   "id": 6414,
+   "name": "Burning Laguna",
+   "occupancy": 1,
+   "startTs": 1797599051000,
+   "scheduled": false
+  },
+  {
+   "id": 4688,
+   "name": "Sunny Peak",
+   "occupancy": 1,
+   "startTs": 1797584651000,
+   "scheduled": false
+  },
+  {
+   "id": 1417,
+   "name": "Sunny Cerro",
+   "occupancy": 1,
+   "startTs": 1797570251000,
+   "scheduled": false
+  },
+  {
+   "id": 5127,
+   "name": "Broken Rocas",
+   "occupancy": 1,
+   "startTs": 1797558027000,
+   "scheduled": false
+  },
+  {
+   "id": 5561,
+   "name": "Desert Desierto",
+   "occupancy": 1,
+   "startTs": 1797555600000,
+   "scheduled": true
+  },
+  {
+   "id": 1937,
+   "name": "Dusty Pueblo",
+   "occupancy": 1,
+   "startTs": 1797547608000,
+   "scheduled": false
+  },
+  {
+   "id": 4246,
+   "name": "Hidden Cerro",
+   "occupancy": 1,
+   "startTs": 1797540091000,
+   "scheduled": false
+  },
+  {
+   "id": 4004,
+   "name": "Lone Loma",
+   "occupancy": 1,
+   "startTs": 1797525691000,
+   "scheduled": false
+  },
+  {
+   "id": 3028,
+   "name": "Dusty Mirador",
+   "occupancy": 0,
+   "startTs": 1797511291000,
+   "scheduled": false
+  },
+  {
+   "id": 4332,
+   "name": "Pine Heights",
+   "occupancy": 0,
+   "startTs": 1797496891000,
+   "scheduled": false
+  },
+  {
+   "id": 1338,
+   "name": "Frosty Laguna",
+   "occupancy": 1,
+   "startTs": 1797482490000,
+   "scheduled": false
+  },
+  {
+   "id": 3226,
+   "name": "Wild Ridge",
+   "occupancy": 1,
+   "startTs": 1797471507000,
+   "scheduled": false
+  },
+  {
+   "id": 4665,
+   "name": "Desert Monte",
+   "occupancy": 1,
+   "startTs": 1797469200000,
+   "scheduled": true
+  },
+  {
+   "id": 4911,
+   "name": "Grand Valley",
+   "occupancy": 1,
+   "startTs": 1797460663000,
+   "scheduled": false
+  },
+  {
+   "id": 6237,
+   "name": "Dusty Canyon",
+   "occupancy": 1,
+   "startTs": 1797453330000,
+   "scheduled": false
+  },
+  {
+   "id": 2568,
+   "name": "Coastal Desierto",
+   "occupancy": 1,
+   "startTs": 1797438930000,
+   "scheduled": false
+  },
+  {
+   "id": 6054,
+   "name": "Coastal Campos",
+   "occupancy": 0,
+   "startTs": 1797424530000,
+   "scheduled": false
+  },
+  {
+   "id": 2978,
+   "name": "Iron Mesa",
+   "occupancy": 0,
+   "startTs": 1797410130000,
+   "scheduled": false
+  },
+  {
+   "id": 6239,
+   "name": "Burning Desierto",
+   "occupancy": 1,
+   "startTs": 1797395729000,
+   "scheduled": false
+  },
+  {
+   "id": 4767,
+   "name": "Alta Rocas",
+   "occupancy": 1,
+   "startTs": 1797384659000,
+   "scheduled": false
+  },
+  {
+   "id": 2674,
+   "name": "Lone Mesa",
+   "occupancy": 1,
+   "startTs": 1797382800000,
+   "scheduled": true
+  },
+  {
+   "id": 4277,
+   "name": "Desert Desierto",
+   "occupancy": 1,
+   "startTs": 1797373993000,
+   "scheduled": false
+  },
+  {
+   "id": 3211,
+   "name": "Alta Desierto",
+   "occupancy": 1,
+   "startTs": 1797368293000,
+   "scheduled": false
+  },
+  {
+   "id": 2294,
+   "name": "Santa Cerro",
+   "occupancy": 1,
+   "startTs": 1797353893000,
+   "scheduled": false
+  },
+  {
+   "id": 5960,
+   "name": "Hidden Desierto",
+   "occupancy": 0,
+   "startTs": 1797339493000,
+   "scheduled": false
+  },
+  {
+   "id": 3004,
+   "name": "Wild Loma",
+   "occupancy": 0,
+   "startTs": 1797325093000,
+   "scheduled": false
+  },
+  {
+   "id": 7053,
+   "name": "Dusty Ridge",
+   "occupancy": 1,
+   "startTs": 1797310692000,
+   "scheduled": false
+  },
+  {
+   "id": 5213,
+   "name": "Frosty Springs",
+   "occupancy": 1,
+   "startTs": 1797298738000,
+   "scheduled": false
+  },
+  {
+   "id": 6442,
+   "name": "Burning Mirador",
+   "occupancy": 1,
+   "startTs": 1797296400000,
+   "scheduled": true
+  },
+  {
+   "id": 4040,
+   "name": "Santa Peak",
+   "occupancy": 1,
+   "startTs": 1797287575000,
+   "scheduled": false
+  },
+  {
+   "id": 1984,
+   "name": "Crimson Ridge",
+   "occupancy": 1,
+   "startTs": 1797284712000,
+   "scheduled": false
+  },
+  {
+   "id": 5162,
+   "name": "Hidden Creek",
+   "occupancy": 1,
+   "startTs": 1797270311000,
+   "scheduled": false
+  },
+  {
+   "id": 1268,
+   "name": "Dusty Bahia",
+   "occupancy": 0,
+   "startTs": 1797255911000,
+   "scheduled": false
+  },
+  {
+   "id": 3397,
+   "name": "Wild Bahia",
+   "occupancy": 0,
+   "startTs": 1797241511000,
+   "scheduled": false
+  },
+  {
+   "id": 5781,
+   "name": "Sunny Valley",
+   "occupancy": 1,
+   "startTs": 1797227111000,
+   "scheduled": false
+  },
+  {
+   "id": 2141,
+   "name": "Desert Valley",
+   "occupancy": 1,
+   "startTs": 1797214697000,
+   "scheduled": false
+  },
+  {
+   "id": 4113,
+   "name": "Rocky Pueblo",
+   "occupancy": 1,
+   "startTs": 1797210000000,
+   "scheduled": true
+  },
+  {
+   "id": 2176,
+   "name": "Sunny Tierra",
+   "occupancy": 0,
+   "startTs": 1797204416000,
+   "scheduled": false
+  },
+  {
+   "id": 6765,
+   "name": "Lone Bahia",
+   "occupancy": 1,
+   "startTs": 1797202011000,
+   "scheduled": false
+  },
+  {
+   "id": 5008,
+   "name": "Burning Loma",
+   "occupancy": 1,
+   "startTs": 1797190475000,
+   "scheduled": false
+  },
+  {
+   "id": 1587,
+   "name": "Lone Bahia",
+   "occupancy": 1,
+   "startTs": 1797187211000,
+   "scheduled": false
+  },
+  {
+   "id": 2035,
+   "name": "Santa Desierto",
+   "occupancy": 0,
+   "startTs": 1797172811000,
+   "scheduled": false
+  },
+  {
+   "id": 6804,
+   "name": "Golden Canyon",
+   "occupancy": 0,
+   "startTs": 1797158411000,
+   "scheduled": false
+  },
+  {
+   "id": 1920,
+   "name": "Santa Rios",
+   "occupancy": 0,
+   "startTs": 1797144011000,
+   "scheduled": false
+  },
+  {
+   "id": 5414,
+   "name": "Grand Plains",
+   "occupancy": 1,
+   "startTs": 1797138797000,
+   "scheduled": false
+  },
+  {
+   "id": 2974,
+   "name": "Nuevo Sol",
+   "occupancy": 1,
+   "startTs": 1797127297000,
+   "scheduled": false
+  },
+  {
+   "id": 5898,
+   "name": "Golden Laguna",
+   "occupancy": 1,
+   "startTs": 1797123600000,
+   "scheduled": true
+  },
+  {
+   "id": 5334,
+   "name": "Golden Rio",
+   "occupancy": 0,
+   "startTs": 1797116279000,
+   "scheduled": false
+  },
+  {
+   "id": 5633,
+   "name": "Lone Monte",
+   "occupancy": 0,
+   "startTs": 1797111803000,
+   "scheduled": false
+  },
+  {
+   "id": 1371,
+   "name": "Lone Costa",
+   "occupancy": 0,
+   "startTs": 1797101814000,
+   "scheduled": false
+  },
+  {
+   "id": 4047,
+   "name": "Frosty Monte",
+   "occupancy": 0,
+   "startTs": 1797093709000,
+   "scheduled": false
+  },
+  {
+   "id": 1728,
+   "name": "Lone Falls",
+   "occupancy": 0,
+   "startTs": 1797079309000,
+   "scheduled": false
+  },
+  {
+   "id": 2882,
+   "name": "Grand Plains",
+   "occupancy": 0,
+   "startTs": 1797064909000,
+   "scheduled": false
+  },
+  {
+   "id": 6405,
+   "name": "Golden Cerro",
+   "occupancy": 0,
+   "startTs": 1797050509000,
+   "scheduled": false
+  },
+  {
+   "id": 4949,
+   "name": "Iron Falls",
+   "occupancy": 0,
+   "startTs": 1797047801000,
+   "scheduled": false
+  }
+ ],
+ "closed": [
+  {
+   "id": 7009,
+   "name": "Pine Peak",
+   "startTs": 1797037200000,
+   "lastSeen": 1797641465000
+  },
+  {
+   "id": 5050,
+   "name": "Wild Bahia",
+   "startTs": 1797034081000,
+   "lastSeen": 1797638454000
+  },
+  {
+   "id": 4419,
+   "name": "Pine Laguna",
+   "startTs": 1797029798000,
+   "lastSeen": 1797634532000
+  },
+  {
+   "id": 3585,
+   "name": "San Mirador",
+   "startTs": 1797024263000,
+   "lastSeen": 1797628882000
+  },
+  {
+   "id": 3831,
+   "name": "Shady Costa",
+   "startTs": 1797014673000,
+   "lastSeen": 1797619284000
+  },
+  {
+   "id": 5157,
+   "name": "Alta Springs",
+   "startTs": 1797000273000,
+   "lastSeen": 1797604882000
+  },
+  {
+   "id": 6716,
+   "name": "Stormy Falls",
+   "startTs": 1796985873000,
+   "lastSeen": 1797590493000
+  },
+  {
+   "id": 5792,
+   "name": "Lone Cerro",
+   "startTs": 1796971472000,
+   "lastSeen": 1797576090000
+  },
+  {
+   "id": 3923,
+   "name": "Desert Valley",
+   "startTs": 1796961613000,
+   "lastSeen": 1797565881000
+  },
+  {
+   "id": 1109,
+   "name": "Grand Creek",
+   "startTs": 1796955147000,
+   "lastSeen": 1797559908000
+  },
+  {
+   "id": 3958,
+   "name": "Crimson Valley",
+   "startTs": 1796950800000,
+   "lastSeen": 1797555088000
+  },
+  {
+   "id": 3687,
+   "name": "Wild Rocas",
+   "startTs": 1796949119000,
+   "lastSeen": 1797553885000
+  },
+  {
+   "id": 4360,
+   "name": "Burning Costa",
+   "startTs": 1796940179000,
+   "lastSeen": 1797544860000
+  },
+  {
+   "id": 2154,
+   "name": "Shady Heights",
+   "startTs": 1796936596000,
+   "lastSeen": 1797541285000
+  },
+  {
+   "id": 6045,
+   "name": "Sunny Costa",
+   "startTs": 1796922196000,
+   "lastSeen": 1797526845000
+  }
+ ]
+}

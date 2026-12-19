@@ -1,0 +1,17 @@
+import puppeteer from "puppeteer-core";
+const b = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"], headless: true });
+const p = await b.newPage();
+await p.setViewport({ width: 1400, height: 1000 });
+p.on("pageerror", (e) => console.log("pageerror:", e.message));
+await p.goto("http://localhost:4173/#servers");
+await p.evaluate(() => { localStorage.removeItem("fence.pinnedServer"); localStorage.removeItem("fence.seenServers"); });
+await p.reload();
+await p.waitForSelector(".srv-table tbody tr .star");
+const stars = await p.$$(".srv-table .star");
+await stars[3].click();
+await new Promise((r) => setTimeout(r, 300));
+console.log(await p.$eval(".srv-stats", (e) => e.innerText.replace(/\n/g, " | ")));
+console.log(await p.$eval(".pinned-card", (e) => e.innerText.replace(/\n/g, " | ")));
+console.log("rows", await p.$$eval(".srv-table tbody tr", (r) => r.length));
+await p.screenshot({ path: "/tmp/shots/servers.png", fullPage: false });
+await b.close();

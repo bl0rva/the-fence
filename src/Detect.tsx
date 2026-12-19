@@ -1,0 +1,350 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { TIERS, iconUrl, money, progressOf, setNickname, type GameData, type Tier } from "./data";
+import type { Inventory } from "./inventory";
+import { DetectorPool, type DetectResult } from "./detect/pool";
+import type { RGBA } from "./detect/detector";
+
+const TIER_COLOR: Record<Tier, string> = { basic: "#6fd3a0", purple: "#b98cff", gold: "#f3c35b" };
+const RATES = [
+  { label: "Eco (every 2 s)", ms: 2000 },
+  { label: "1 per second", ms: 1000 },
+  { label: "As fast as possible", ms: 0 },
+];
+
+let pool: Promise<DetectorPool> | null = null;
+
+function getPool(data: GameData) {
+  pool ??= fetch(new URL("data/distractors.json", new URL(import.meta.env.BASE_URL, location.href)).href)
+    .then((r) => r.json())
+    .then(async (d: string[]) => {
+      const p = new DetectorPool(data.catalog.items.map((i) => i.id), d);
+      await p.ready;
+      return p;
+    });
+  return pool;
+}
+
+function frameOf(source: CanvasImageSource, w: number, h: number): { img: RGBA; canvas: HTMLCanvasElement } {
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(source, 0, 0, w, h);
+  const d = ctx.getImageData(0, 0, w, h);
+  return { img: { width: w, height: h, data: d.data }, canvas };
+}
+
+export default function DetectPage({ data, inv }: { data: GameData; inv: Inventory }) {
+  const [status, setStatus] = useState("Loading the item recognizer…");
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<DetectResult | null>(null);
+  const [shot, setShot] = useState<HTMLCanvasElement | null>(null);
+  const [live, setLive] = useState(false);
+  const [rate, setRate] = useState(1000);
+  const [auto, setAuto] = useState(false);
+  const [marked, setMarked] = useState(false);
+  const [drag, setDrag] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const viewRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const autoRef = useRef(auto);
+  autoRef.current = auto;
+
+  useEffect(() => {
+    let gone = false;
+    const t0 = performance.now();
+    getPool(data)
+      .then(() => {
+        if (gone) return;
+        setReady(true);
+        setStatus(`Ready (${((performance.now() - t0) / 1000).toFixed(1)} s to load ${data.catalog.items.length} item icons). Everything runs on your PC; no image leaves it.`);
+      })
+      .catch((e) => setStatus(`The recognizer failed to load: ${e}`));
+    return () => {
+      gone = true;
+    };
+  }, [data]);
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const d of result?.detections ?? []) c[d.id] = (c[d.id] ?? 0) + 1;
+    return c;
+  }, [result]);
+
+  const markFound = (c: Record<string, number>) => {
+    for (const [id, n] of Object.entries(c)) if (inv.count(id) < n) inv.set(id, n);
+  };
+
+  async function run(source: CanvasImageSource, w: number, h: number, reset: boolean) {
+    const { img, canvas } = frameOf(source, w, h);
+    setBusy(true);
+    try {
+      const r = await (await getPool(data)).detect(img, reset);
+      setShot(canvas);
+      setResult(r);
+      setMarked(false);
+      if (autoRef.current) {
+        const c: Record<string, number> = {};
+        for (const d of r.detections) c[d.id] = (c[d.id] ?? 0) + 1;
+        markFound(c);
+        setMarked(true);
+      }
+      setStatus(
+        r.zones.length
+          ? `Checked in ${(r.ms / 1000).toFixed(1)} s · ${r.zones.map((z) => z.label).join(" + ")} found`
+          : "No inventory found. Open your bag, a storage or the car trunk in game, then try again.",
+      );
+    } catch (e) {
+      setStatus(`Something went wrong: ${e}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openFile(f: File | Blob) {
+    if (!f.type.startsWith("image/")) return setStatus("That file isn't an image.");
+    const bmp = await createImageBitmap(f);
+    await run(bmp, bmp.width, bmp.height, true);
+  }
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/"));
+      if (f && ready) openFile(f);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  });
+
+  // draw screenshot + frames
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !shot || !result) return;
+    view.width = shot.width;
+    view.height = shot.height;
+    const ctx = view.getContext("2d")!;
+    ctx.drawImage(shot, 0, 0);
+    const lw = Math.max(2, Math.round(shot.height / 360));
+    ctx.setLineDash([lw * 3, lw * 2]);
+    ctx.strokeStyle = "rgba(255,255,255,.55)";
+    ctx.lineWidth = lw;
+    for (const z of result.zones) ctx.strokeRect(z.box[0], z.box[1], z.box[2] - z.box[0], z.box[3] - z.box[1]);
+    ctx.setLineDash([]);
+    for (const d of result.detections) {
+      const tier = data.itemsById.get(d.id)?.tier ?? "basic";
+      ctx.strokeStyle = TIER_COLOR[tier];
+      ctx.lineWidth = lw * 1.5;
+      const pad = lw * 2;
+      ctx.strokeRect(d.box[0] - pad, d.box[1] - pad, d.box[2] - d.box[0] + pad * 2, d.box[3] - d.box[1] + pad * 2);
+    }
+  }, [shot, result, data]);
+
+  // live capture loop
+  useEffect(() => {
+    if (!live) return;
+    let stop = false;
+    let first = true;
+    const loop = async () => {
+      while (!stop) {
+        const v = videoRef.current;
+        const t = performance.now();
+        if (v && v.videoWidth) {
+          await run(v, v.videoWidth, v.videoHeight, first);
+          first = false;
+        }
+        const wait = Math.max(50, rate - (performance.now() - t));
+        await new Promise((r) => setTimeout(r, wait));
+      }
+    };
+    loop();
+    return () => {
+      stop = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, rate]);
+
+  async function startShare() {
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 5 }, audio: false });
+      streamRef.current = stream;
+      const v = document.createElement("video");
+      v.muted = true;
+      v.srcObject = stream;
+      await v.play();
+      videoRef.current = v;
+      stream.getVideoTracks()[0].addEventListener("ended", stopShare);
+      setLive(true);
+    } catch {
+      setStatus(
+        "Screen sharing isn't available here. If you're viewing this inside Claude, sharing is blocked: upload or paste a screenshot instead (F12 in Steam, or Win+Shift+S).",
+      );
+    }
+  }
+
+  function stopShare() {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    videoRef.current = null;
+    setLive(false);
+  }
+
+  useEffect(() => stopShare, []);
+
+  const byTier = (t: Tier) => (result?.detections ?? []).filter((d) => data.itemsById.get(d.id)?.tier === t).length;
+  const byZone = (k: string) => (result?.detections ?? []).filter((d) => d.zone === k).length;
+
+  // sets the found items belong to, with what's still missing (counting your tracker too)
+  const sets = useMemo(() => {
+    const ids = new Set(Object.keys(counts));
+    const count = (id: string) => Math.max(inv.count(id), counts[id] ?? 0);
+    return data.catalog.collections
+      .filter((c) => c.items.some((i) => ids.has(i.id)))
+      .map((c) => ({ c, p: progressOf(c, count) }))
+      .sort((a, b) => b.p.ratio - a.p.ratio);
+  }, [counts, data, inv]);
+
+  return (
+    <>
+      <section className="toolbar detect-bar">
+        <h1 className="title" style={{ marginBottom: 10 }}>Scan</h1>
+        <div className="controls">
+          <button className="primary" disabled={!ready || busy} onClick={() => fileRef.current?.click()}>
+            Upload screenshot
+          </button>
+          {!live ? (
+            <button className="primary ghost" disabled={!ready} onClick={startShare}>
+              Share your game window
+            </button>
+          ) : (
+            <button className="danger" onClick={stopShare}>
+              Stop sharing
+            </button>
+          )}
+          <label className="select">
+            Speed
+            <select value={rate} onChange={(e) => setRate(Number(e.target.value))}>
+              {RATES.map((r) => (
+                <option key={r.ms} value={r.ms}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+            Mark found items in my tracker automatically
+          </label>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) openFile(f);
+              e.target.value = "";
+            }}
+          />
+        </div>
+        <p className="hint">
+          {busy ? "Checking… " : ""}
+          {status}
+        </p>
+      </section>
+
+      {!result && (
+        <div
+          className={drag ? "drop on" : "drop"}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDrag(true);
+          }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDrag(false);
+            const f = e.dataTransfer.files[0];
+            if (f && ready) openFile(f);
+          }}
+        >
+          <strong>Drop a ROB RUN screenshot here, or paste one with Ctrl+V</strong>
+          <span>Open your bag, a storage or the car trunk in game first. Collection items get framed in their tier's colour.</span>
+        </div>
+      )}
+
+      {result && (
+        <div className="detect-grid">
+          <div className="shot">
+            <canvas ref={viewRef} />
+          </div>
+          <aside className="side">
+            <div className="stats">
+              <div className="stat">
+                <span className="stat-value">{result.detections.length}</span>
+                <span className="stat-label">Collection items to keep</span>
+              </div>
+              {TIERS.map((t) => (
+                <div className="stat" key={t.tier}>
+                  <span className="stat-value" style={{ color: TIER_COLOR[t.tier] }}>
+                    {byTier(t.tier)}
+                  </span>
+                  <span className="stat-label">{t.title}</span>
+                </div>
+              ))}
+              {result.zones.map((z) => (
+                <div className="stat" key={z.key}>
+                  <span className="stat-value">{byZone(z.key)}</span>
+                  <span className="stat-label">{z.label}</span>
+                </div>
+              ))}
+            </div>
+            {result.detections.length > 0 && (
+              <button
+                className="primary wide"
+                disabled={marked}
+                onClick={() => {
+                  markFound(counts);
+                  setMarked(true);
+                }}
+              >
+                {marked ? "Marked in your tracker ✓" : "Mark these as found in my tracker"}
+              </button>
+            )}
+            <h3>Sets these items are part of</h3>
+            {sets.length === 0 && <p className="muted">No collection items in this screenshot.</p>}
+            <ul className="sets">
+              {sets.map(({ c, p }) => {
+                const reward = TIERS.find((t) => t.tier === c.tier)!.reward;
+                return (
+                  <li key={c.id}>
+                    <div className="set-head">
+                      <strong style={{ color: TIER_COLOR[c.tier] }}>{setNickname(c.id)}</strong>
+                      <span className="muted">
+                        {p.complete ? "Ready to pack" : `${Math.round(p.ratio * 100)}%`} · {money(reward)}
+                      </span>
+                    </div>
+                    <div className="set-items">
+                      {c.items.map((ri) => {
+                        const have = Math.max(inv.count(ri.id), counts[ri.id] ?? 0);
+                        const done = have >= ri.quantity;
+                        return (
+                          <span key={ri.id} className={done ? "pill done" : counts[ri.id] ? "pill here" : "pill"} title={data.itemsById.get(ri.id)?.name}>
+                            <img src={iconUrl(ri.id)} alt="" />
+                            {ri.quantity > 1 && <small>{Math.min(have, ri.quantity)}/{ri.quantity}</small>}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="hint">Bright icons: found here or already in your tracker. Faded icons: still missing.</p>
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}

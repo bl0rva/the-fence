@@ -1,0 +1,192 @@
+import { useEffect, useMemo, useState } from "react";
+import "./app.css";
+import { TIERS, loadGameData, money, progressOf, type GameData } from "./data";
+import { useInventory, type Inventory } from "./inventory";
+import { useLocal } from "./store";
+import DetectPage from "./Detect";
+import CollectionsPage from "./pages/Collections";
+import CrewPage from "./pages/Crew";
+import SentencePage from "./pages/Sentence";
+import ServersPage from "./pages/Servers";
+import UpdatesPage from "./pages/Updates";
+import { Icon, type IconName } from "./Icons";
+
+const TABS: { id: string; label: string; icon: IconName }[] = [
+  { id: "scan", label: "Scan", icon: "scan" },
+  { id: "collections", label: "Collections", icon: "layers" },
+  { id: "crew", label: "Crew", icon: "crew" },
+  { id: "sentence", label: "Sentence", icon: "scales" },
+  { id: "servers", label: "Servers", icon: "servers" },
+  { id: "updates", label: "Updates", icon: "megaphone" },
+];
+
+const tabFromHash = () => {
+  const h = location.hash.slice(1);
+  if (h === "detect") return "scan";
+  return TABS.some((t) => t.id === h) ? h : "scan";
+};
+
+export default function App() {
+  const [data, setData] = useState<GameData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState(tabFromHash);
+  const inv = useInventory();
+
+  useEffect(() => {
+    loadGameData().then(setData, (e) => setError(String(e)));
+    const onHash = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  return (
+    <div className="app">
+      <header className="top panel">
+        <a className="brand" href="#scan">
+          <span className="game">ROB RUN</span>
+          <span className="bar-v" />
+          <span className="site">THE FENCE</span>
+        </a>
+        <nav className="tabs">
+          {TABS.map((t) => (
+            <a key={t.id} href={`#${t.id}`} className={tab === t.id ? "tab on" : "tab"}>
+              <Icon name={t.icon} />
+              {t.label}
+            </a>
+          ))}
+        </nav>
+      </header>
+      {data && <StatsBar data={data} inv={inv} />}
+      <main>
+        {error && <p className="error">{error}</p>}
+        {!data && !error && <p className="muted pad">Loading…</p>}
+        {data && tab === "scan" && <DetectPage data={data} inv={inv} />}
+        {data && tab === "collections" && <CollectionsPage data={data} inv={inv} />}
+        {data && tab === "crew" && <CrewPage data={data} inv={inv} />}
+        {tab === "sentence" && <SentencePage />}
+        {tab === "servers" && <ServersPage />}
+        {tab === "updates" && <UpdatesPage />}
+      </main>
+      <footer>
+        Unofficial fan site, not affiliated with Kefir. Open source under GPL-3.0. Shipment data from{" "}
+        <a href="https://metaforge.app/rob-run" target="_blank" rel="noreferrer">
+          MetaForge
+        </a>
+        . Item names and art belong to Kefir.
+      </footer>
+    </div>
+  );
+}
+
+function StatsBar({ data, inv }: { data: GameData; inv: Inventory }) {
+  const [name, setName] = useLocal("fence.name", "");
+  const [armed, setArmed] = useState(false);
+  const [sellArmed, setSellArmed] = useState(false);
+  const s = useMemo(() => {
+    const cs = data.catalog.collections;
+    const reward = (id: number) => TIERS.find((t) => t.tier === cs[id].tier)!.reward;
+    const ready = cs.filter((c) => progressOf(c, inv.count).complete);
+    const tier = (t: string) => ({
+      done: ready.filter((c) => c.tier === t).length,
+      all: cs.filter((c) => c.tier === t).length,
+    });
+    return {
+      ready: ready.length,
+      readyValue: ready.reduce((a, c) => a + reward(c.id), 0),
+      packed: inv.packed.length,
+      packedValue: inv.packed.reduce((a, id) => a + reward(id), 0),
+      basic: tier("basic"),
+      purple: tier("purple"),
+      gold: tier("gold"),
+    };
+  }, [data, inv.count, inv.packed]);
+  return (
+    <section className="stats-bar panel">
+      <div className="who">
+        <span className="avatar">
+          <Icon name="mask" />
+        </span>
+        <div>
+          <input
+            className="name"
+            value={name}
+            placeholder="YOUR NAME"
+            maxLength={20}
+            onChange={(e) => setName(e.target.value.toUpperCase())}
+            aria-label="Your name"
+          />
+          <small>The Fence client</small>
+        </div>
+      </div>
+      <div className="cash">
+        <Icon name="layers" />
+        <div>
+          <small>Collections ready to pack</small>
+          <strong>
+            {s.ready} <em>· {money(s.readyValue)}</em>
+          </strong>
+        </div>
+      </div>
+      <div className="cash packed-stat">
+        <Icon name="box" />
+        <div>
+          <small>
+            Packed, not sold
+            {s.packed > 0 && (
+              <button className="link-btn" onClick={() => inv.unpackLast((id) => data.catalog.collections[id].items)} title="Undo the last pack">
+                undo
+              </button>
+            )}
+          </small>
+          <strong>
+            {s.packed} <em>· {money(s.packedValue)}</em>
+          </strong>
+        </div>
+        <button
+          className={sellArmed ? "sell-btn armed" : "sell-btn"}
+          disabled={!s.packed}
+          onClick={() => {
+            if (sellArmed) {
+              inv.sell();
+              setSellArmed(false);
+            } else {
+              setSellArmed(true);
+              setTimeout(() => setSellArmed(false), 4000);
+            }
+          }}
+          title="You sold your packed cargo: clears the packed counter"
+        >
+          <Icon name="cash" size={16} /> {sellArmed ? "SURE?" : "SELL"}
+        </button>
+      </div>
+      {(["basic", "purple", "gold"] as const).map((t) => (
+        <div className="tier-count" key={t}>
+          <span className={`sq ${t}`} />
+          <div>
+            <small>{t}</small>
+            <strong>
+              {s[t].done} / {s[t].all}
+            </strong>
+          </div>
+        </div>
+      ))}
+      <button
+        className={armed ? "wipe armed" : "wipe"}
+        onClick={() => {
+          if (armed) {
+            inv.clear();
+            setArmed(false);
+          } else {
+            setArmed(true);
+            setTimeout(() => setArmed(false), 4000);
+          }
+        }}
+      >
+        <strong>
+          <Icon name="refresh" /> {armed ? "SURE?" : "NEW WIPE"}
+        </strong>
+        <small>{armed ? "Click again to clear everything" : "Reset all collections"}</small>
+      </button>
+    </section>
+  );
+}
