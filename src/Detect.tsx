@@ -52,6 +52,8 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const autoRef = useRef(auto);
   autoRef.current = auto;
+  // detections from the previous live frame, to only auto-mark items that hold still
+  const prevRef = useRef<DetectResult["detections"]>([]);
 
   useEffect(() => {
     let gone = false;
@@ -78,7 +80,7 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
     for (const [id, n] of Object.entries(c)) if (inv.count(id) < n) inv.set(id, n);
   };
 
-  async function run(source: CanvasImageSource, w: number, h: number, reset: boolean) {
+  async function run(source: CanvasImageSource, w: number, h: number, reset: boolean, fromLive = false) {
     const { img, canvas } = frameOf(source, w, h);
     setBusy(true);
     try {
@@ -87,11 +89,18 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
       setResult(r);
       setMarked(false);
       if (autoRef.current) {
+        // Only count an item once it sits in the same spot two frames in a row. An item being
+        // dragged (a second copy under the cursor) or a menu fading in can't bump your counts.
+        const prev = reset ? [] : prevRef.current;
+        const still = !fromLive ? r.detections : r.detections.filter((d) =>
+          prev.some((p) => p.id === d.id && Math.abs(p.box[0] - d.box[0]) + Math.abs(p.box[1] - d.box[1]) <= 12),
+        );
         const c: Record<string, number> = {};
-        for (const d of r.detections) c[d.id] = (c[d.id] ?? 0) + 1;
+        for (const d of still) c[d.id] = (c[d.id] ?? 0) + 1;
         markFound(c);
-        setMarked(true);
+        setMarked(still.length === r.detections.length);
       }
+      prevRef.current = r.detections;
       setStatus(
         r.zones.length
           ? `Checked in ${(r.ms / 1000).toFixed(1)} s · ${r.zones.map((z) => z.label).join(" + ")} found`
@@ -152,7 +161,7 @@ export default function DetectPage({ data, inv }: { data: GameData; inv: Invento
         const v = videoRef.current;
         const t = performance.now();
         if (v && v.videoWidth) {
-          await run(v, v.videoWidth, v.videoHeight, first);
+          await run(v, v.videoWidth, v.videoHeight, first, true);
           first = false;
         }
         const wait = Math.max(50, rate - (performance.now() - t));

@@ -1,0 +1,13 @@
+import puppeteer from "puppeteer-core";
+const b = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const A = await b.newPage(), B = await b.newPage();
+await A.goto("http://localhost:4173/#keys"); await A.evaluate(()=>{localStorage.clear();localStorage.setItem("fence.snow","false");}); await A.reload();
+await B.goto("http://localhost:4173/#keys");
+await A.waitForSelector(".key-card"); await B.waitForSelector(".key-card");
+const plus = (p, i) => p.evaluate((i) => document.querySelectorAll(".key-card .stepper button:last-child")[i].click(), i);
+await plus(A, 0); await new Promise(r=>setTimeout(r,300));
+await plus(B, 1); await new Promise(r=>setTimeout(r,300));
+const inv = await A.evaluate(()=>localStorage.getItem("robrun.inventory.v1"));
+const shownA = await A.$eval(".keys-stats .stat-value", e=>e.textContent), shownB = await B.$eval(".keys-stats .stat-value", e=>e.textContent);
+console.log("stored", inv, "A shows", shownA, "B shows", shownB);
+await b.close();

@@ -117,5 +117,27 @@ export function useInventory(): Inventory {
     setRuns([]);
   }, []);
 
+  // Another tab of the site changed your progress: pick it up, so the two tabs don't overwrite each other.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null) {
+        setCounts(load());
+        return;
+      }
+      const read = <T,>(fallback: T): T => {
+        try {
+          return e.newValue ? JSON.parse(e.newValue) : fallback;
+        } catch {
+          return fallback;
+        }
+      };
+      if (e.key === KEY) setCounts(read({}));
+      else if (e.key === PACKED_KEY) setPacked(read([]));
+      else if (e.key === RUNS_KEY) setRuns(read([]));
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   return { counts, count, set, clear, packed, pack, unpackLast, sell, runs, runKey, undoRun };
 }
