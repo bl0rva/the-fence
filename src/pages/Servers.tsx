@@ -25,6 +25,45 @@ interface Feed {
   closed: { id: number; name: string; startTs: number; lastSeen: number }[];
 }
 
+// Straight from robrunserverlist.com when their API lets browsers read it (CORS); otherwise the
+// copy the site's GitHub Action saves into data/servers.json. One try per page load, so a
+// blocked API doesn't keep erroring.
+let directBlocked = false;
+function toFeed(json: any): Feed | null {
+  const region = json?.regions?.find((r: { id: string }) => r.id === "na");
+  const block = region?.types?.veterans;
+  if (!block) return null;
+  return {
+    region: "na",
+    type: "veterans",
+    updatedAt: block.fetchedAt ?? json.updatedAt ?? Date.now(),
+    nextScheduledTs: block.nextScheduledTs ?? region.nextScheduledTs ?? null,
+    servers: (block.servers ?? []).map((s: any) => ({
+      id: s.id,
+      name: s.name,
+      occupancy: Math.max(0, Math.min(2, Number(s.occupancy) || 0)),
+      startTs: s.startTs,
+      scheduled: !!s.scheduled,
+    })).sort((a: Server, b: Server) => b.startTs - a.startTs),
+    closed: (block.closed ?? []).slice(0, 15).map((s: any) => ({ id: s.id, name: s.name, startTs: s.startTs, lastSeen: s.lastSeen })),
+  };
+}
+async function loadFeed(): Promise<Feed> {
+  if (!directBlocked) {
+    try {
+      const res = await fetch("https://robrunserverlist.com/api/servers", { cache: "no-store" });
+      const feed = res.ok ? toFeed(await res.json()) : null;
+      if (feed) return feed;
+    } catch {
+      /* not readable from a browser */
+    }
+    directBlocked = true;
+  }
+  const res = await fetch(`${dataUrl("servers.json")}?t=${Date.now()}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as Feed;
+}
+
 const fmt = (t: number) =>
   new Date(t).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
@@ -65,9 +104,7 @@ export default function ServersPage() {
     let stop = false;
     const load = async () => {
       try {
-        const res = await fetch(`${dataUrl("servers.json")}?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const next = (await res.json()) as Feed;
+        const next = await loadFeed();
         if (stop) return;
         setError("");
         setFeed(next);
