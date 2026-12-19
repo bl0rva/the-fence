@@ -423,3 +423,5 @@ body:has(.app.winter) {
 .winter .panel { border-top-color: rgba(220, 235, 255, 0.16); }
 .flake { font-size: 20px; color: #dcebff; opacity: 0.85; font-style: normal; margin-left: -4px; }
 footer .link-btn { font-size: 12px; }
+.stats-bar .backup { display: flex; gap: 6px; align-items: center; text-transform: none; letter-spacing: 0; }
+.stats-bar .backup .link-btn { margin: 0; font-size: 12px; text-transform: none; }

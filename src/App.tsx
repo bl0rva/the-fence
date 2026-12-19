@@ -8,6 +8,7 @@ import CollectionsPage from "./pages/Collections";
 import CrewPage from "./pages/Crew";
 import SentencePage from "./pages/Sentence";
 import Snow from "./Snow";
+import { exportProgress, importProgress } from "./backup";
 import ServersPage from "./pages/Servers";
 import UpdatesPage from "./pages/Updates";
 import { Icon, type IconName } from "./Icons";
@@ -87,6 +88,7 @@ export default function App() {
 
 function StatsBar({ data, inv }: { data: GameData; inv: Inventory }) {
   const [name, setName] = useLocal("fence.name", "");
+  const [backupMsg, setBackupMsg] = useState("");
   const [armed, setArmed] = useState(false);
   const [sellArmed, setSellArmed] = useState(false);
   const s = useMemo(() => {
@@ -122,7 +124,26 @@ function StatsBar({ data, inv }: { data: GameData; inv: Inventory }) {
             onChange={(e) => setName(e.target.value.toUpperCase())}
             aria-label="Your name"
           />
-          <small>The Fence client</small>
+          <small className="backup">
+            <button className="link-btn" onClick={exportProgress} title="Download your progress as a file">
+              Export
+            </button>
+            ·
+            <label className="link-btn" title="Load progress from a backup file (replaces what's here)">
+              Import
+              <input
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) importProgress(f).catch((err) => setBackupMsg(err.message));
+                }}
+              />
+            </label>
+            {backupMsg && <span className="error"> {backupMsg}</span>}
+          </small>
         </div>
       </div>
       <div className="cash">
