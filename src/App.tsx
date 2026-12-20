@@ -7,6 +7,8 @@ import DetectPage from "./Detect";
 import CollectionsPage from "./pages/Collections";
 import CrewPage from "./pages/Crew";
 import KeysPage from "./pages/Keys";
+import MapPage from "./pages/Map";
+import type { MapPin } from "./sync";
 import SentencePage from "./pages/Sentence";
 import Snow from "./Snow";
 import { exportProgress, importProgress } from "./backup";
@@ -19,6 +21,7 @@ const TABS: { id: string; label: string; icon: IconName }[] = [
   { id: "scan", label: "Scan", icon: "scan" },
   { id: "collections", label: "Collections", icon: "layers" },
   { id: "keys", label: "Keys", icon: "key" },
+  { id: "map", label: "Map", icon: "pin" },
   { id: "crew", label: "Crew", icon: "crew" },
   { id: "sentence", label: "Sentence", icon: "scales" },
   { id: "servers", label: "Servers", icon: "servers" },
@@ -39,7 +42,8 @@ export default function App() {
   const [scanning, setScanning] = useState(false);
   const inv = useInventory();
   const [myName] = useLocal("fence.name", "");
-  const sync = useCrewSync(myName, inv.counts);
+  const [myPins, setMyPins] = useLocal<Record<string, MapPin>>("fence.mapPins", {});
+  const sync = useCrewSync(myName, inv.counts, myPins);
 
   useEffect(() => {
     loadGameData().then(setData, (e) => setError(String(e)));
@@ -80,6 +84,7 @@ export default function App() {
         )}
         {data && tab === "collections" && <CollectionsPage data={data} inv={inv} />}
         {data && tab === "keys" && <KeysPage data={data} inv={inv} sync={sync} />}
+        {data && tab === "map" && <MapPage data={data} inv={inv} sync={sync} myPins={myPins} setMyPins={setMyPins} myName={myName} />}
         {data && tab === "crew" && <CrewPage data={data} inv={inv} sync={sync} />}
         {tab === "sentence" && <SentencePage />}
         {tab === "servers" && <ServersPage />}

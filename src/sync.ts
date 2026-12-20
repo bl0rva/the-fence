@@ -2,10 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import { firebaseConfig } from "./firebaseConfig";
 import { useLocal } from "./store";
 
+export interface MapPin {
+  x: number; // 0–1 across the map
+  y: number; // 0–1 down the map
+  label: string;
+  at: number;
+}
+
 export interface LiveMember {
   uid: string;
   name: string;
   items: Record<string, number>;
+  pins: Record<string, MapPin>;
   at: number;
 }
 
@@ -39,7 +47,7 @@ function connect() {
  * Keeps your items in the crew's live list and returns everyone else's.
  * Runs app-wide so your counts stay current whichever tab you're on.
  */
-export function useCrewSync(name: string, counts: Record<string, number>) {
+export function useCrewSync(name: string, counts: Record<string, number>, pins: Record<string, MapPin> = {}) {
   const [crewId, setCrewId] = useLocal<string>("fence.liveCrew", "");
   const [members, setMembers] = useState<LiveMember[]>([]);
   const [status, setStatus] = useState<"off" | "connecting" | "live" | "error">("off");
@@ -70,7 +78,7 @@ export function useCrewSync(name: string, counts: Record<string, number>) {
                 .map(([k, v]) => {
                   const items = { ...(v.items ?? {}) };
                   delete items._;
-                  return { uid: k, name: v.name || "Friend", items, at: v.at ?? 0 };
+                  return { uid: k, name: v.name || "Friend", items, pins: v.pins ?? {}, at: v.at ?? 0 };
                 })
                 .sort((x, y) => x.name.localeCompare(y.name)),
             );
@@ -104,6 +112,7 @@ export function useCrewSync(name: string, counts: Record<string, number>) {
             name: (name || "Friend").slice(0, 24),
             // Firebase drops empty objects, and the rules need "items", so an empty bag sends a placeholder.
             items: Object.keys(counts).length ? counts : { _: 0 },
+            ...(Object.keys(pins).length ? { pins } : {}),
             at: Date.now(),
           }),
         )
@@ -113,7 +122,7 @@ export function useCrewSync(name: string, counts: Record<string, number>) {
         });
     }, 1200);
     return () => clearTimeout(t);
-  }, [crewId, name, counts]);
+  }, [crewId, name, counts, pins]);
 
   const leave = async () => {
     const id = crewId;

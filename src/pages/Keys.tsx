@@ -160,7 +160,7 @@ export default function KeysPage({ data, inv, sync }: { data: GameData; inv: Inv
   );
 }
 
-function KeyDrawer({ k, info, inv, crew, onClose }: { k: KeyItem; info?: KeyDetail; inv: Inventory; crew: CrewSync["members"]; onClose: () => void }) {
+export function KeyDrawer({ k, info, inv, crew, onClose }: { k: KeyItem; info?: KeyDetail; inv: Inventory; crew: CrewSync["members"]; onClose: () => void }) {
   const n = inv.count(k.id);
   const runs = inv.runs.filter((r) => r.id === k.id);
   const holders = crew.filter((m) => (m.items[k.id] ?? 0) > 0);
@@ -223,9 +223,16 @@ function KeyDrawer({ k, info, inv, crew, onClose }: { k: KeyItem; info?: KeyDeta
             </p>
           ) : null}
           <div className="key-links">
-            <a className="primary ghost small-btn" href={info.building.mapUrl} target="_blank" rel="noreferrer">
-              <Icon name="pin" size={16} /> Show on Looty Bay map
-            </a>
+            <button
+              className="primary ghost small-btn"
+              onClick={() => {
+                localStorage.setItem("fence.map.focus", JSON.stringify(k.id));
+                if (location.hash === "#map") window.dispatchEvent(new Event("fence-map-focus"));
+                else location.hash = "map";
+              }}
+            >
+              <Icon name="pin" size={16} /> Show on map
+            </button>
             {info.building.heistUrl && (
               <a className="link-btn" href={info.building.heistUrl} target="_blank" rel="noreferrer">
                 Heist guide

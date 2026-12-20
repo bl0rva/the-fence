@@ -49,7 +49,7 @@ export interface KeyDetail {
   id: string;
   opens: "door" | "safe" | "sell";
   room: string | null;
-  building: { name: string; mapUrl: string; heistUrl?: string; cameras?: number; alarmPanels?: number } | null;
+  building: { name: string; x: number; y: number; mapUrl: string; heistUrl?: string; cameras?: number; alarmPanels?: number } | null;
   safesBehindDoor?: number | null;
   needs: KeyTool[];
   alsoUsefulHere: KeyTool[];
