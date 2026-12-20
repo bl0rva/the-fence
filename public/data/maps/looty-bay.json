@@ -1,1 +1,22 @@
-{"image":"looty-bay.png","anchors":{}}
+{
+ "image": "looty-bay-hd.webp",
+ "aspect": 1.3563,
+ "anchors": {
+  "Looty Bay Bank": {
+   "u": 0.7583,
+   "v": 0.3398
+  },
+  "Grand Hotel": {
+   "u": 0.2593,
+   "v": 0.5096
+  },
+  "Police Station": {
+   "u": 0.4604,
+   "v": 0.7208
+  },
+  "Art Gallery": {
+   "u": 0.501,
+   "v": 0.8494
+  }
+ }
+}

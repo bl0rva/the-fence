@@ -39,7 +39,7 @@ function fitFrom(points: { x: number; y: number; u: number; v: number }[]): Fit 
 }
 const apply = (f: Fit, x: number, y: number): UV => ({ u: f[0] * x + f[1] * y + f[2], v: f[3] * x + f[4] * y + f[5] });
 
-interface MapInfo { image: string; anchors: Record<string, UV> }
+interface MapInfo { image: string; aspect?: number; anchors: Record<string, UV> }
 
 const MIN_Z = 1, MAX_Z = 6;
 
@@ -65,14 +65,14 @@ export default function MapPage({
   setMyPins: (v: Record<string, MapPin> | ((o: Record<string, MapPin>) => Record<string, MapPin>)) => void;
   myName: string;
 }) {
-  const [info, setInfo] = useState<MapInfo>({ image: "looty-bay.png", anchors: {} });
+  const [info, setInfo] = useState<MapInfo>({ image: "looty-bay-hd.webp", aspect: 1.3563, anchors: {} });
   useEffect(() => {
     fetch(dataUrl("maps/looty-bay.json"))
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => j && setInfo(j))
       .catch(() => {});
   }, []);
-  const [myFixes, setMyFixes] = useLocal<Record<string, UV>>("fence.map.anchors", {});
+  const [myFixes, setMyFixes] = useLocal<Record<string, UV>>("fence.map.anchors.v2", {});
   const [fixing, setFixing] = useState(false);
   const [dragPin, setDragPin] = useState<{ name: string; u: number; v: number } | null>(null);
 
@@ -250,6 +250,7 @@ export default function MapPage({
           <div
             ref={boxRef}
             className={adding ? "map-box adding" : "map-box"}
+            style={{ aspectRatio: String(info.aspect ?? 1) }}
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
