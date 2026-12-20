@@ -1,0 +1,929 @@
+{
+ "source": "MetaForge ROB RUN heist planner, key pages and Looty Bay map data",
+ "fetched": "2026-12-20",
+ "coords": "x/y are MetaForge Looty Bay map units (Leaflet lng/lat, CRS.Simple-style); use mapUrl to open the exact marker.",
+ "keys": [
+  {
+   "id": "vip_key_5",
+   "name": "ID Card",
+   "opens": "door",
+   "room": "Gold vault",
+   "building": {
+    "name": "Looty Bay Bank",
+    "markerId": "06eaedd5-c2c7-5804-b7ac-5cefc2d924df",
+    "x": 341.51,
+    "y": 380.95,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=06eaedd5-c2c7-5804-b7ac-5cefc2d924df",
+    "heistUrl": "https://metaforge.app/rob-run/heists/looty-bay-bank",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 0,
+   "needs": [],
+   "alsoUsefulHere": [
+    {
+     "id": "drill",
+     "name": "Drill",
+     "note": "Needed for the 13 vault cash & gold spots. Barter a full Action Camera + 2 full USB Hacking Tools + $50,000 at the Suspicious Door."
+    }
+   ],
+   "howToGet": "Barter a full Deposit Box Keys at the Suspicious Door (buy empty for $100,000 from Trade Laptop tier III; fill by hacking bank deposit boxes, 60 points)."
+  },
+  {
+   "id": "vip_key_4",
+   "name": "ID Card",
+   "opens": "door",
+   "room": "Armory (weapons, ammo, grenades)",
+   "building": {
+    "name": "Police Station",
+    "markerId": "b432d8fc-9000-5a2a-9271-eb3383a87ca8",
+    "x": -64.8,
+    "y": -1.5,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=b432d8fc-9000-5a2a-9271-eb3383a87ca8",
+    "heistUrl": "https://metaforge.app/rob-run/heists/police-station",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 0,
+   "needs": [],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +2 points. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Barter 20 Evidence at the Suspicious Door."
+  },
+  {
+   "id": "vip_key_3",
+   "name": "Keycard",
+   "opens": "door",
+   "room": "Locked room in one of the Cottages in Loraine Hills",
+   "building": null,
+   "needs": [],
+   "alsoUsefulHere": [],
+   "note": "MetaForge has no building marker or heist page for this cottage yet.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "vip_key_6",
+   "name": "Keycard",
+   "opens": "door",
+   "room": "Vault",
+   "building": {
+    "name": "Art Gallery",
+    "markerId": "abb47d59-5b9c-5716-a4c1-eaccb6f29b74",
+    "x": -11.06,
+    "y": -119.44,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=abb47d59-5b9c-5716-a4c1-eaccb6f29b74",
+    "heistUrl": "https://metaforge.app/rob-run/heists/art-gallery",
+    "cameras": 3,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 2,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 2
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "glass_cutter",
+     "name": "Glass Cutter",
+     "note": "Needed to steal the exhibit. Barter 3 full Code Tablets at the Suspicious Door (fill by cracking safes)."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "vip_key_1",
+   "name": "Keycard",
+   "opens": "door",
+   "room": "Secret warehouse",
+   "building": {
+    "name": "Grand Hotel",
+    "markerId": "4796c791-864a-5a78-a991-32bdb376addb",
+    "x": -338.41,
+    "y": 218.99,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=4796c791-864a-5a78-a991-32bdb376addb",
+    "heistUrl": "https://metaforge.app/rob-run/heists/grand-hotel",
+    "cameras": 2,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 2,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 2
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "jammer",
+     "name": "Jammer",
+     "note": "Needed to steal the exhibit. No shop, Shipments or barter source in the game data."
+    },
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +2 points. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "vip_key_2",
+   "name": "Keycard",
+   "opens": "door",
+   "room": "Locked room",
+   "building": {
+    "name": "Police Station",
+    "markerId": "b432d8fc-9000-5a2a-9271-eb3383a87ca8",
+    "x": -64.8,
+    "y": -1.5,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=b432d8fc-9000-5a2a-9271-eb3383a87ca8",
+    "heistUrl": "https://metaforge.app/rob-run/heists/police-station",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 3,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 3
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +2 points. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_10",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Locked room",
+   "building": {
+    "name": "Convenience Store \u00b7 Downtown \u00b7 North",
+    "markerId": "d902f62b-6630-5afa-84d3-926e0369f40b",
+    "x": 505.38,
+    "y": 270.16,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=d902f62b-6630-5afa-84d3-926e0369f40b",
+    "heistUrl": "https://metaforge.app/rob-run/heists/convenience-store-downtown-north",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 1,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 1
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_11",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Locked room",
+   "building": {
+    "name": "Convenience Store \u00b7 Sunny Beach",
+    "markerId": "47ec698e-61bd-5e91-8054-80f7685dea79",
+    "x": -390.63,
+    "y": 89.45,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=47ec698e-61bd-5e91-8054-80f7685dea79",
+    "heistUrl": "https://metaforge.app/rob-run/heists/convenience-store-sunny-beach",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 1,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 1
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_7",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Locked room in one of the Cottages in Loraine Hills",
+   "building": null,
+   "needs": [],
+   "alsoUsefulHere": [],
+   "note": "MetaForge has no building marker or heist page for this cottage yet.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_4",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Locked room",
+   "building": {
+    "name": "Equipment Store: East",
+    "markerId": "9c7aead7-4b09-5752-bce1-50617d77b15a",
+    "x": 319.3,
+    "y": -122.53,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=9c7aead7-4b09-5752-bce1-50617d77b15a",
+    "heistUrl": "https://metaforge.app/rob-run/heists/equipment-store-east",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 2,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 2
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_2",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Locked room",
+   "building": {
+    "name": "Equipment Store: West",
+    "markerId": "c3f16046-75e2-58ac-b65a-a4480105178e",
+    "x": -307.45,
+    "y": 74.61,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=c3f16046-75e2-58ac-b65a-a4480105178e",
+    "heistUrl": "https://metaforge.app/rob-run/heists/equipment-store-west",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 2,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 2
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_3",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Locked room",
+   "building": {
+    "name": "Gun Shop: East",
+    "markerId": "6cc7cc09-023a-5a9b-a697-08ef39c53363",
+    "x": 434.68,
+    "y": -108.86,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=6cc7cc09-023a-5a9b-a697-08ef39c53363",
+    "heistUrl": "https://metaforge.app/rob-run/heists/gun-shop-east",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 2,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 2
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_1",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Locked room",
+   "building": {
+    "name": "Gun Shop: West",
+    "markerId": "cf59b3ed-75d9-5a91-8a78-38adece21415",
+    "x": -316.63,
+    "y": 38.08,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=cf59b3ed-75d9-5a91-8a78-38adece21415",
+    "heistUrl": "https://metaforge.app/rob-run/heists/gun-shop-west",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 2,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 2
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_12",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Locked room",
+   "building": {
+    "name": "Reef Hotel",
+    "markerId": "31895103-224c-5cab-ac8d-09d188608f14",
+    "x": -369.21,
+    "y": -30.36,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=31895103-224c-5cab-ac8d-09d188608f14",
+    "heistUrl": "https://metaforge.app/rob-run/heists/reef-hotel",
+    "cameras": 2,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 2,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 2
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_5",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Left hidden room",
+   "building": {
+    "name": "Gas Station",
+    "markerId": "b4b0861c-2e7a-53ec-98a2-efaabb68ca27",
+    "x": 239.74,
+    "y": 124.03,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=b4b0861c-2e7a-53ec-98a2-efaabb68ca27",
+    "heistUrl": "https://metaforge.app/rob-run/heists/gas-station",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 1,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 1
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +2 points. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_8",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Locked room",
+   "building": {
+    "name": "Pharmacy \u00b7 Downtown",
+    "markerId": "bf7af767-c585-5a3b-a8e0-74b7fb1c6f5b",
+    "x": 364.84,
+    "y": 107.27,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=bf7af767-c585-5a3b-a8e0-74b7fb1c6f5b",
+    "heistUrl": "https://metaforge.app/rob-run/heists/pharmacy-downtown",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 1,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 1
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_9",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Locked room",
+   "building": {
+    "name": "Pharmacy \u00b7 Sunny Beach",
+    "markerId": "c634a72c-0b29-50fc-aa62-0f6708064b9d",
+    "x": -271.56,
+    "y": 53.76,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=c634a72c-0b29-50fc-aa62-0f6708064b9d",
+    "heistUrl": "https://metaforge.app/rob-run/heists/pharmacy-sunny-beach",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 1,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 1
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_6",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "Right hidden room",
+   "building": {
+    "name": "Gas Station",
+    "markerId": "b4b0861c-2e7a-53ec-98a2-efaabb68ca27",
+    "x": 239.74,
+    "y": 124.03,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=b4b0861c-2e7a-53ec-98a2-efaabb68ca27",
+    "heistUrl": "https://metaforge.app/rob-run/heists/gas-station",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": 2,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 2
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +2 points. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "room_key_13",
+   "name": "Room Key",
+   "opens": "door",
+   "room": "VIP room",
+   "building": {
+    "name": "Strip Club",
+    "markerId": "1056f24d-519c-5d40-b1b4-b50cbd09eeeb",
+    "x": -466.97,
+    "y": -15.44,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=1056f24d-519c-5d40-b1b4-b50cbd09eeeb",
+    "heistUrl": "https://metaforge.app/rob-run/heists/strip-club",
+    "cameras": 0,
+    "alarmPanels": 1
+   },
+   "safesBehindDoor": 2,
+   "needs": [
+    {
+     "id": "mini_drill",
+     "name": "Mini Drill",
+     "note": "One per safe. Buy from Trade Laptop (tier II) for $18,000, or unlock in Shipments (vendor tier II).",
+     "count": 2
+    }
+   ],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +2 points. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_11",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Rusty Burgers Caf\u00e9",
+    "markerId": "490e8f9d-cf5e-5c97-89e4-e562af4737e1",
+    "x": 242.42,
+    "y": 37.37,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=490e8f9d-cf5e-5c97-89e4-e562af4737e1",
+    "heistUrl": "https://metaforge.app/rob-run/heists/rusty-burgers-cafe",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_6",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Ocean Breeze Caf\u00e9",
+    "markerId": "98e9e47e-bc52-52a7-a974-7e8a4fc05a69",
+    "x": -326.89,
+    "y": -236.47,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=98e9e47e-bc52-52a7-a974-7e8a4fc05a69",
+    "heistUrl": "https://metaforge.app/rob-run/heists/ocean-breeze-cafe",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_4",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Convenience Store \u00b7 Downtown \u00b7 North",
+    "markerId": "d902f62b-6630-5afa-84d3-926e0369f40b",
+    "x": 505.38,
+    "y": 270.16,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=d902f62b-6630-5afa-84d3-926e0369f40b",
+    "heistUrl": "https://metaforge.app/rob-run/heists/convenience-store-downtown-north",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_8",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Convenience Store \u00b7 Downtown \u00b7 Center",
+    "markerId": "b17da801-6229-55d9-a941-89cfbcd26ceb",
+    "x": 462.41,
+    "y": 102.71,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=b17da801-6229-55d9-a941-89cfbcd26ceb",
+    "heistUrl": "https://metaforge.app/rob-run/heists/convenience-store-downtown-center",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_9",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Convenience Store \u00b7 Sunny Beach",
+    "markerId": "47ec698e-61bd-5e91-8054-80f7685dea79",
+    "x": -390.63,
+    "y": 89.45,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=47ec698e-61bd-5e91-8054-80f7685dea79",
+    "heistUrl": "https://metaforge.app/rob-run/heists/convenience-store-sunny-beach",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_14",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Cottage No. 4",
+    "markerId": "efae479a-eb7a-5c8f-9437-3350af263d0c",
+    "x": -263.05,
+    "y": 465.7,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=efae479a-eb7a-5c8f-9437-3350af263d0c",
+    "heistUrl": "https://metaforge.app/rob-run/heists/cottage-no-4",
+    "cameras": 0,
+    "alarmPanels": 1
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [],
+   "note": "Opens one safe without a Mini Drill. MetaForge's key page doesn't name the building; matched from the heist page's safe list.",
+   "confidence": "medium",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_13",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Electronics Store \u00b7 Sunny Beach",
+    "markerId": "568f16aa-7468-5a82-a177-3b8baa7ffaeb",
+    "x": -254.08,
+    "y": 47.86,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=568f16aa-7468-5a82-a177-3b8baa7ffaeb",
+    "heistUrl": "https://metaforge.app/rob-run/heists/electronics-store-sunny-beach",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_12",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Gas Station",
+    "markerId": "b4b0861c-2e7a-53ec-98a2-efaabb68ca27",
+    "x": 239.74,
+    "y": 124.03,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=b4b0861c-2e7a-53ec-98a2-efaabb68ca27",
+    "heistUrl": "https://metaforge.app/rob-run/heists/gas-station",
+    "cameras": 0,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +2 points. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_7",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Noble's Mansion",
+    "markerId": "32f080b4-9083-5619-bf9a-8acb399b5258",
+    "x": -369.07,
+    "y": 500.94,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=32f080b4-9083-5619-bf9a-8acb399b5258",
+    "heistUrl": "https://metaforge.app/rob-run/heists/nobles-mansion",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [],
+   "note": "Opens one safe without a Mini Drill. MetaForge's key page doesn't name the building; matched from the heist page's safe list.",
+   "confidence": "medium",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_10",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Pharmacy \u00b7 Downtown",
+    "markerId": "bf7af767-c585-5a3b-a8e0-74b7fb1c6f5b",
+    "x": 364.84,
+    "y": 107.27,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=bf7af767-c585-5a3b-a8e0-74b7fb1c6f5b",
+    "heistUrl": "https://metaforge.app/rob-run/heists/pharmacy-downtown",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_5",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Pharmacy \u00b7 Sunny Beach",
+    "markerId": "c634a72c-0b29-50fc-aa62-0f6708064b9d",
+    "x": -271.56,
+    "y": 53.76,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=c634a72c-0b29-50fc-aa62-0f6708064b9d",
+    "heistUrl": "https://metaforge.app/rob-run/heists/pharmacy-sunny-beach",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_2",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Reef Hotel",
+    "markerId": "31895103-224c-5cab-ac8d-09d188608f14",
+    "x": -369.21,
+    "y": -30.36,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=31895103-224c-5cab-ac8d-09d188608f14",
+    "heistUrl": "https://metaforge.app/rob-run/heists/reef-hotel",
+    "cameras": 2,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +1 point. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_1",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Seasons Hotel",
+    "markerId": "3efd3753-3c73-56c3-8fc5-54fe262694c4",
+    "x": -283.78,
+    "y": -28.93,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=3efd3753-3c73-56c3-8fc5-54fe262694c4",
+    "heistUrl": "https://metaforge.app/rob-run/heists/seasons-hotel",
+    "cameras": 1,
+    "alarmPanels": 0
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "safe_key_3",
+   "name": "Safe Key",
+   "opens": "safe",
+   "room": "Safe",
+   "building": {
+    "name": "Strip Club",
+    "markerId": "1056f24d-519c-5d40-b1b4-b50cbd09eeeb",
+    "x": -466.97,
+    "y": -15.44,
+    "mapUrl": "https://metaforge.app/rob-run/map/looty-bay?markerID=1056f24d-519c-5d40-b1b4-b50cbd09eeeb",
+    "heistUrl": "https://metaforge.app/rob-run/heists/strip-club",
+    "cameras": 0,
+    "alarmPanels": 1
+   },
+   "safesBehindDoor": null,
+   "needs": [],
+   "alsoUsefulHere": [
+    {
+     "id": "usb_hacking_tool",
+     "name": "USB Hacking Tool",
+     "note": "Optional: the computer here charges it +2 points. Buy empty from Trade Laptop (tier II) for $50,000."
+    }
+   ],
+   "note": "Opens one safe without a Mini Drill.",
+   "howToGet": "Found as loot only. No shop, shipment or barter gives it."
+  },
+  {
+   "id": "yacht_key_1",
+   "name": "Yacht Key",
+   "opens": "sell",
+   "room": null,
+   "building": null,
+   "needs": [],
+   "alsoUsefulHere": [],
+   "howToGet": null
+  }
+ ]
+}

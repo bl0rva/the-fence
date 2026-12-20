@@ -44,10 +44,25 @@ export interface KeyItem {
   value: number;
 }
 
+export interface KeyTool { id: string; name: string; note?: string; count?: number }
+export interface KeyDetail {
+  id: string;
+  opens: "door" | "safe" | "sell";
+  room: string | null;
+  building: { name: string; mapUrl: string; heistUrl?: string; cameras?: number; alarmPanels?: number } | null;
+  safesBehindDoor?: number | null;
+  needs: KeyTool[];
+  alsoUsefulHere: KeyTool[];
+  howToGet: string | null;
+  note?: string;
+  confidence?: string;
+}
+
 export interface GameData {
   catalog: Catalog;
   keys: KeyItem[];
   keysById: Map<string, KeyItem>;
+  keyDetails: Map<string, KeyDetail>;
   itemsById: Map<string, Item>;
   origins: Record<string, Origin[]>;
 }
@@ -147,17 +162,19 @@ export async function loadGameData(): Promise<GameData> {
       if (!r.ok) throw new Error(`Could not load ${f}`);
       return r.json();
     });
-  const [catalog, origins, i18n, keyData] = await Promise.all([
+  const [catalog, origins, i18n, keyData, keyDetails] = await Promise.all([
     get("catalog.json"),
     get("origins.json"),
     get("origins-i18n.json"),
     get("keys.json"),
+    get("key-details.json").catch(() => ({ keys: [] })),
   ]);
   const keys = (keyData.keys as KeyItem[]).sort((a, b) => b.value - a.value || a.place.localeCompare(b.place));
   return {
     catalog,
     keys,
     keysById: new Map(keys.map((k) => [k.id, k])),
+    keyDetails: new Map((keyDetails.keys as KeyDetail[]).map((d) => [d.id, d])),
     itemsById: new Map((catalog as Catalog).items.map((i) => [i.id, i])),
     origins: parseOrigins(origins.items, i18n),
   };

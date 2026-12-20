@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import { iconUrl, money, type GameData, type KeyItem } from "../data";
+import { useEffect, useMemo, useState } from "react";
+import { Icon } from "../Icons";
+import { iconUrl, money, type GameData, type KeyDetail, type KeyItem, type KeyTool } from "../data";
 import type { Inventory } from "../inventory";
 import type { CrewSync } from "../sync";
 import { useLocal } from "../store";
@@ -27,6 +28,7 @@ export default function KeysPage({ data, inv, sync }: { data: GameData; inv: Inv
   const [show, setShow] = useLocal<Show>("fence.keys.show", "all");
   const [kind, setKind] = useLocal<Kind>("fence.keys.kind", "all");
   const crew = sync.crewId ? sync.members : [];
+  const [open, setOpen] = useState<string | null>(null);
 
   const onHand = data.keys.filter((k) => inv.count(k.id) > 0);
   const handCount = onHand.reduce((a, k) => a + inv.count(k.id), 0);
@@ -46,7 +48,9 @@ export default function KeysPage({ data, inv, sync }: { data: GameData; inv: Inv
   const last = inv.runs[inv.runs.length - 1];
   const lastKey = last && data.keysById.get(last.id);
 
+  const openKey = open ? data.keysById.get(open) : undefined;
   return (
+    <div className={openKey ? "col-layout with-drawer" : "col-layout"}>
     <section className="panel keys-page">
       <div className="col-head">
         <div>
@@ -107,7 +111,15 @@ export default function KeysPage({ data, inv, sync }: { data: GameData; inv: Inv
           const n = inv.count(k.id);
           const holders = crew.filter((m) => (m.items[k.id] ?? 0) > 0);
           return (
-            <article key={k.id} className={n > 0 ? "key-card have" : "key-card"} style={{ ["--rar" as string]: RARITY_COLOR[k.rarity] }}>
+            <article
+              key={k.id}
+              className={`key-card${n > 0 ? " have" : ""}${open === k.id ? " sel" : ""}`}
+              style={{ ["--rar" as string]: RARITY_COLOR[k.rarity] }}
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest("button")) return;
+                setOpen(open === k.id ? null : k.id);
+              }}
+            >
               <div className="key-top">
                 <div className="key-icon">
                   <img src={iconUrl(k.id)} alt="" loading="lazy" />
@@ -141,7 +153,146 @@ export default function KeysPage({ data, inv, sync }: { data: GameData; inv: Inv
           );
         })}
       </div>
-      <p className="hint">Runnin' It takes the key off your count, since it gets used or lost on the run either way. NEW WIPE clears the run log. Key info from MetaForge.</p>
+      <p className="hint">Click a key for where it's used and what to bring. Runnin' It takes the key off your count, since it gets used or lost on the run either way. NEW WIPE clears the run log. Key info from MetaForge.</p>
     </section>
+    {openKey && <KeyDrawer k={openKey} info={data.keyDetails.get(openKey.id)} inv={inv} crew={crew} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function KeyDrawer({ k, info, inv, crew, onClose }: { k: KeyItem; info?: KeyDetail; inv: Inventory; crew: CrewSync["members"]; onClose: () => void }) {
+  const n = inv.count(k.id);
+  const runs = inv.runs.filter((r) => r.id === k.id);
+  const holders = crew.filter((m) => (m.items[k.id] ?? 0) > 0);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+  return (
+    <aside className="panel drawer key-drawer" aria-label={`${k.place} ${k.name}`} style={{ ["--rar" as string]: RARITY_COLOR[k.rarity] }}>
+      <button className="x" onClick={onClose} aria-label="Close">
+        <Icon name="close" />
+      </button>
+      <div className="drawer-head">
+        <div className="big-slot key-big">
+          <img src={iconUrl(k.id)} alt="" />
+        </div>
+        <div>
+          <span className="key-rar">{k.rarity}</span>
+          <h2>{k.place}</h2>
+          <p className="muted">{k.name}</p>
+          <button className="run-btn" disabled={n === 0} onClick={() => inv.runKey(k.id)}>
+            Runnin' It
+          </button>
+        </div>
+      </div>
+      <dl className="facts">
+        <dt>
+          <Icon name="pin" size={16} /> Opens
+        </dt>
+        <dd>{k.desc}</dd>
+        <dt>
+          <Icon name="cash" size={16} /> Sell value
+        </dt>
+        <dd>{money(k.value)}</dd>
+        <dt>
+          <Icon name="key" size={16} /> Run this wipe
+        </dt>
+        <dd>{runs.length ? `${runs.length}×` : "Not yet"}</dd>
+        {holders.length > 0 && (
+          <>
+            <dt>
+              <Icon name="crew" size={16} /> Crew has it
+            </dt>
+            <dd>{holders.map((m) => `${m.name || "Unnamed"} ×${m.items[k.id]}`).join(", ")}</dd>
+          </>
+        )}
+      </dl>
+
+      <h3 className="drawer-h">
+        <Icon name="pin" /> Where it's used
+      </h3>
+      {info?.building ? (
+        <div className="key-where">
+          <strong>{info.building.name}</strong>
+          {info.room && <span className="muted"> · {info.room}</span>}
+          {(info.building.cameras || info.building.alarmPanels) ? (
+            <p className="muted">
+              {[info.building.cameras ? `${info.building.cameras} camera${info.building.cameras > 1 ? "s" : ""}` : "", info.building.alarmPanels ? `${info.building.alarmPanels} alarm panel${info.building.alarmPanels > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ")}
+            </p>
+          ) : null}
+          <div className="key-links">
+            <a className="primary ghost small-btn" href={info.building.mapUrl} target="_blank" rel="noreferrer">
+              <Icon name="pin" size={16} /> Show on Looty Bay map
+            </a>
+            {info.building.heistUrl && (
+              <a className="link-btn" href={info.building.heistUrl} target="_blank" rel="noreferrer">
+                Heist guide
+              </a>
+            )}
+          </div>
+          {info.confidence === "medium" && <p className="hint">This spot was matched from the heist pages, so double-check it in game.</p>}
+        </div>
+      ) : (
+        <p className="muted">{info?.opens === "sell" ? "Not used on the map. It's for selling." : `${k.place}. Not on MetaForge's map yet.`}</p>
+      )}
+
+      <h3 className="drawer-h">
+        <Icon name="box" /> What to bring
+      </h3>
+      {info?.needs.length ? (
+        <ToolList tools={info.needs} />
+      ) : (
+        <p className="muted">{info ? (info.opens === "sell" ? "Nothing, just sell it." : "Just the key.") : "Unknown yet."}</p>
+      )}
+      {info?.alsoUsefulHere.length ? (
+        <>
+          <p className="sub-h">Also useful here</p>
+          <ToolList tools={info.alsoUsefulHere} />
+        </>
+      ) : null}
+      {info?.note && <p className="hint">{info.note}</p>}
+
+      {info?.howToGet && (
+        <>
+          <h3 className="drawer-h">
+            <Icon name="search" /> How to get the key
+          </h3>
+          <p className="key-how">{info.howToGet}</p>
+        </>
+      )}
+
+      <h3 className="drawer-h">
+        <Icon name="layers" /> On hand
+      </h3>
+      <div className="stepper big">
+        <button onClick={() => inv.set(k.id, Math.max(0, n - 1))} aria-label="One fewer">
+          <Icon name="minus" />
+        </button>
+        <span>{n}</span>
+        <button onClick={() => inv.set(k.id, n + 1)} aria-label="One more">
+          <Icon name="plus" />
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+function ToolList({ tools }: { tools: KeyTool[] }) {
+  return (
+    <ul className="where">
+      {tools.map((t) => (
+        <li key={t.id}>
+          <div>
+            <strong>
+              {t.name}
+              {t.count && t.count > 1 ? ` ×${t.count}` : ""}
+            </strong>
+            {t.note && <p>{t.note}</p>}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -475,3 +475,13 @@ button.ghost { background: var(--panel-2); border: 1px solid var(--line); color:
 .mini-list li { display: flex; align-items: center; gap: 8px; font-size: 13px; background: rgba(10, 10, 8, 0.5); border-radius: 6px; padding: 3px 6px; }
 .mini-list img { width: 26px; height: 26px; object-fit: contain; }
 .mini-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.key-card { cursor: pointer; }
+.key-card.sel { opacity: 1; outline: 2px solid var(--lime); outline-offset: -2px; }
+.key-big { background: color-mix(in srgb, var(--rar) 16%, #0f0f0c); }
+.key-rar { display: inline-block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--rar); }
+.key-drawer .run-btn { margin-top: 4px; }
+.key-where p { margin: 4px 0 0; font-size: 13px; }
+.key-links { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.small-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 14px; text-decoration: none; }
+.sub-h { margin: 12px 0 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.key-how { margin: 0; font-size: 14px; }
