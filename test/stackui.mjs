@@ -1,0 +1,11 @@
+import puppeteer from "puppeteer-core";
+const b = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const p = await b.newPage(); await p.setViewport({ width: 1500, height: 1000 });
+await p.goto("http://localhost:4173/#scan"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("fence.snow", "false"); }); await p.reload();
+await p.waitForFunction(() => document.body.innerText.includes("Ready ("), { timeout: 60000 });
+await (await p.$("main input[type=file]")).uploadFile("/tmp/ref/samples/storage_1440.jpg");
+await p.waitForFunction(() => /Checked in/.test(document.body.innerText), { timeout: 120000 });
+await new Promise(r => setTimeout(r, 500));
+console.log(await p.evaluate(() => localStorage.getItem("robrun.inventory.v1")));
+const c = await p.$(".shot canvas"); await c.screenshot({ path: "/tmp/stress/stackui.png" });
+await b.close();

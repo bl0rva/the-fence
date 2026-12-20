@@ -1,3 +1,4 @@
+import { readStack, type DigitTemplates } from "./stack";
 // Item recognition for ROB RUN inventory screenshots.
 //
 // A TypeScript port of the approach in RobRun Collections Helper's detector.py
@@ -20,6 +21,8 @@ export interface Detection {
   zone: "bag" | "trunk";
   score: number;
   box: [number, number, number, number]; // screenshot pixels, x1 y1 x2 y2
+  /** how many are stacked in that slot (1 when there's no number) */
+  count?: number;
 }
 
 export interface Zone {
@@ -762,6 +765,14 @@ export function findZones(img: RGBA, grid: GridFinder): ZoneInfo[] {
   return zones;
 }
 
+/** Fills in each detection's stack count from the number printed on its slot. */
+export function countStacks(img: RGBA, zones: ZoneInfo[], detections: Detection[], digits: DigitTemplates) {
+  for (const d of detections) {
+    const z = zones.find((x) => x.key === d.zone);
+    d.count = z ? readStack(img, z.box, z.scale, d.box, digits) : 1;
+  }
+}
+
 export class Detector {
   grid = new GridFinder();
   items: Template[];
@@ -771,11 +782,14 @@ export class Detector {
     this.distractors = distractors;
   }
 
+  digits: DigitTemplates | null = null;
+
   analyze(img: RGBA): Result {
     const t0 = performance.now();
     const zones = findZones(img, this.grid);
     const detections: Detection[] = [];
     for (const z of zones) detections.push(...selectDetections(img, z, regionCandidates(img, z, this.items), this.distractors));
+    if (this.digits) countStacks(img, zones, detections, this.digits);
     return { zones: zones.map(({ key, label, box }) => ({ key, label, box })), detections, ms: performance.now() - t0 };
   }
 }

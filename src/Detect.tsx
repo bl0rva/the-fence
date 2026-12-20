@@ -114,7 +114,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
-    for (const d of result?.detections ?? []) c[d.id] = (c[d.id] ?? 0) + 1;
+    for (const d of result?.detections ?? []) c[d.id] = (c[d.id] ?? 0) + (d.count ?? 1);
     return c;
   }, [result]);
 
@@ -143,7 +143,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
       setMarked(false);
       if (autoRef.current) {
         const c: Record<string, number> = {};
-        for (const d of r.detections) c[d.id] = (c[d.id] ?? 0) + 1;
+        for (const d of r.detections) c[d.id] = (c[d.id] ?? 0) + (d.count ?? 1);
         if (fromLive) {
           // Found items are added straight away. For the next few scans, if the same inventory
           // shows fewer of an item we just added (a dragged item shows a second copy under the
@@ -219,6 +219,17 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
       ctx.lineWidth = lw * 1.5;
       const pad = lw * 2;
       ctx.strokeRect(d.box[0] - pad, d.box[1] - pad, d.box[2] - d.box[0] + pad * 2, d.box[3] - d.box[1] + pad * 2);
+      if ((d.count ?? 1) > 1) {
+        // the stack count we read, so you can check it against the game
+        const fs = Math.max(12, lw * 7);
+        ctx.font = `800 ${fs}px sans-serif`;
+        const label = `×${d.count}`;
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = ctx.strokeStyle as string;
+        ctx.fillRect(d.box[0] - pad, d.box[1] - pad, tw + lw * 4, fs + lw * 2);
+        ctx.fillStyle = "#10140a";
+        ctx.fillText(label, d.box[0] - pad + lw * 2, d.box[1] - pad + fs - lw * 0.5);
+      }
     }
   }, [shot, result, data]);
 
@@ -289,9 +300,11 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
   useEffect(() => stopShare, []);
   useEffect(() => onLive?.(live), [live, onLive]);
 
-  const byTier = (t: Tier) => (result?.detections ?? []).filter((d) => data.itemsById.get(d.id)?.tier === t).length;
-  const byZone = (k: string) => (result?.detections ?? []).filter((d) => d.zone === k).length;
-  const keysFound = (result?.detections ?? []).filter((d) => data.keysById.has(d.id)).length;
+  const qty = (list: DetectResult["detections"]) => list.reduce((a, d) => a + (d.count ?? 1), 0);
+  const byTier = (t: Tier) => qty((result?.detections ?? []).filter((d) => data.itemsById.get(d.id)?.tier === t));
+  const byZone = (k: string) => qty((result?.detections ?? []).filter((d) => d.zone === k));
+  const keysFound = qty((result?.detections ?? []).filter((d) => data.keysById.has(d.id)));
+  const itemsFound = qty(result?.detections ?? []) - keysFound;
 
   // sets the found items belong to, with what's still missing (counting your tracker too)
   const sets = useMemo(() => {
@@ -316,7 +329,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
           </div>
           {result && live && (
             <p className="mini-line">
-              {result.zones.length ? result.zones.map((z) => z.label).join(" + ") : "No inventory open"} · {result.detections.length - keysFound} items · {keysFound} keys
+              {result.zones.length ? result.zones.map((z) => z.label).join(" + ") : "No inventory open"} · {itemsFound} items · {keysFound} keys
             </p>
           )}
           <h4>Just added</h4>
@@ -421,7 +434,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
           <aside className="side">
             <div className="stats">
               <div className="stat">
-                <span className="stat-value">{result.detections.length - keysFound}</span>
+                <span className="stat-value">{itemsFound}</span>
                 <span className="stat-label">Collection items to keep</span>
               </div>
               <div className="stat">

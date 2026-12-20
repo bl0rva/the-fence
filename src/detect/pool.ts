@@ -47,6 +47,7 @@ export class DetectorPool {
           base,
           items: items.filter((_, k) => k % threads === i),
           distractors: i === 0 ? distractors : [],
+          digits: i === 0,
         }),
       ),
     ).then(() => undefined);

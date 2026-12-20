@@ -4,6 +4,7 @@
 import {
   GridFinder,
   buildTemplate,
+  countStacks,
   findZones,
   regionCandidates,
   selectDetections,
@@ -12,9 +13,11 @@ import {
   type Template,
   type ZoneInfo,
 } from "./detector";
+import type { DigitTemplates } from "./stack";
 
 let items: Template[] = [];
 let distractors: Template[] = [];
+let digits: DigitTemplates = [];
 const grid = new GridFinder();
 
 async function loadIcon(url: string): Promise<RGBA> {
@@ -28,7 +31,7 @@ async function loadIcon(url: string): Promise<RGBA> {
 }
 
 type Msg =
-  | { type: "init"; base: string; items: string[]; distractors: string[] }
+  | { type: "init"; base: string; items: string[]; distractors: string[]; digits?: boolean }
   | { type: "zones"; img: RGBA; reset?: boolean }
   | { type: "candidates"; img: RGBA; zones: ZoneInfo[] }
   | { type: "select"; img: RGBA; zones: ZoneInfo[]; candidates: Candidate[][] };
@@ -40,6 +43,7 @@ self.onmessage = async (e: MessageEvent<Msg & { id: number }>) => {
       const build = async (folder: string, id: string) => buildTemplate(id, await loadIcon(`${m.base}data/${folder}/${id}.png`));
       items = (await Promise.all(m.items.map((id) => build("icons", id)))).filter(Boolean) as Template[];
       distractors = (await Promise.all(m.distractors.map((id) => build("distractors", id)))).filter(Boolean) as Template[];
+      if (m.digits) digits = await (await fetch(`${m.base}data/digits.json`)).json();
       self.postMessage({ id: m.id, ok: true });
     } else if (m.type === "zones") {
       if (m.reset) grid.last = null;
@@ -48,6 +52,7 @@ self.onmessage = async (e: MessageEvent<Msg & { id: number }>) => {
       self.postMessage({ id: m.id, candidates: m.zones.map((z) => regionCandidates(m.img, z, items)) });
     } else if (m.type === "select") {
       const detections = m.zones.flatMap((z, i) => selectDetections(m.img, z, m.candidates[i], distractors));
+      if (digits.length) countStacks(m.img, m.zones, detections, digits);
       self.postMessage({ id: m.id, detections });
     }
   } catch (err) {

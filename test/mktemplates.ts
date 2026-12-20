@@ -1,0 +1,13 @@
+import fs from "node:fs";
+const T: { d: number; v: number[] }[] = JSON.parse(fs.readFileSync("/tmp/synth/templates.json", "utf8"));
+const real = JSON.parse(fs.readFileSync("/tmp/stress/glyphs.json", "utf8"));
+const L = JSON.parse(fs.readFileSync("/tmp/stress/labels.json", "utf8"));
+const all = [...T];
+for (const [k, val] of Object.entries<number>(L)) String(val).split("").forEach((ch, i) => all.push({ d: +ch, v: real[+k].g[i].v }));
+const kept: { d: number; v: number[] }[] = [];
+const dot = (a: number[], b: number[]) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
+for (const t of all) if (!kept.some((k) => k.d === t.d && dot(k.v, t.v) > 0.97)) kept.push(t);
+const out = kept.map((t) => ({ d: t.d, v: t.v.map((x) => Math.round(x * 100) / 100) }));
+fs.writeFileSync(process.argv[2], JSON.stringify(out));
+const by: Record<number, number> = {}; for (const t of out) by[t.d] = (by[t.d] ?? 0) + 1;
+console.log(out.length, "templates", by, fs.statSync(process.argv[2]).size, "bytes");
