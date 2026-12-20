@@ -4,10 +4,42 @@ import type { Inventory } from "../inventory";
 import type { CrewSync, MapPin } from "../sync";
 import { Icon } from "../Icons";
 import { KeyDrawer } from "./Keys";
+import { useLocal } from "../store";
 
-// Building spots come in MetaForge's Looty Bay map units; this lines them up with our map image.
-// Lined up by eye against the map, so a pin can be a little off.
-const toMap = (x: number, y: number) => ({ u: (287 + 0.4 * x) / 512, v: (322 - 0.38 * y) / 512 });
+// Building spots come in MetaForge's Looty Bay map units. Buildings someone has placed by hand
+// ("anchors", from data/maps/looty-bay.json plus your own fixes) sit exactly where placed, and
+// every other building is lined up from them with a best-fit stretch, shift and turn.
+type UV = { u: number; v: number };
+type Fit = [number, number, number, number, number, number]; // u = a·x + b·y + c, v = d·x + e·y + f
+const GUESS: Fit = [0.4 / 512, 0, 287 / 512, 0, -0.38 / 512, 322 / 512];
+
+function solve3(m: number[][], r: number[]): number[] | null {
+  // Cramer's rule for the 3×3 normal equations
+  const det = (a: number[][]) =>
+    a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0]) + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
+  const d = det(m);
+  if (Math.abs(d) < 1e-9) return null;
+  return [0, 1, 2].map((c) => det(m.map((row, i) => row.map((v, j) => (j === c ? r[i] : v)))) / d);
+}
+
+/** Best-fit map from MetaForge units to the image, from 3 or more placed buildings. */
+function fitFrom(points: { x: number; y: number; u: number; v: number }[]): Fit | null {
+  if (points.length < 3) return null;
+  const m = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], ru = [0, 0, 0], rv = [0, 0, 0];
+  for (const p of points) {
+    const row = [p.x, p.y, 1];
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) m[i][j] += row[i] * row[j];
+      ru[i] += row[i] * p.u;
+      rv[i] += row[i] * p.v;
+    }
+  }
+  const a = solve3(m, ru), b = solve3(m, rv);
+  return a && b ? [a[0], a[1], a[2], b[0], b[1], b[2]] : null;
+}
+const apply = (f: Fit, x: number, y: number): UV => ({ u: f[0] * x + f[1] * y + f[2], v: f[3] * x + f[4] * y + f[5] });
+
+interface MapInfo { image: string; anchors: Record<string, UV> }
 
 const MIN_Z = 1, MAX_Z = 6;
 
@@ -33,21 +65,39 @@ export default function MapPage({
   setMyPins: (v: Record<string, MapPin> | ((o: Record<string, MapPin>) => Record<string, MapPin>)) => void;
   myName: string;
 }) {
+  const [info, setInfo] = useState<MapInfo>({ image: "looty-bay.png", anchors: {} });
+  useEffect(() => {
+    fetch(dataUrl("maps/looty-bay.json"))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => j && setInfo(j))
+      .catch(() => {});
+  }, []);
+  const [myFixes, setMyFixes] = useLocal<Record<string, UV>>("fence.map.anchors", {});
+  const [fixing, setFixing] = useState(false);
+  const [dragPin, setDragPin] = useState<{ name: string; u: number; v: number } | null>(null);
+
   const buildings = useMemo(() => {
-    const by = new Map<string, Building>();
-    for (const info of data.keyDetails.values()) {
-      const key = data.keysById.get(info.id);
-      const b = info.building;
+    const by = new Map<string, Building & { x: number; y: number; placed: boolean }>();
+    for (const d of data.keyDetails.values()) {
+      const key = data.keysById.get(d.id);
+      const b = d.building;
       if (!key || !b || typeof b.x !== "number") continue;
       let e = by.get(b.name);
       if (!e) {
-        e = { name: b.name, ...toMap(b.x, b.y), keys: [] };
+        e = { name: b.name, x: b.x, y: b.y, u: 0, v: 0, placed: false, keys: [] };
         by.set(b.name, e);
       }
-      e.keys.push({ key, info });
+      e.keys.push({ key, info: d });
     }
-    return [...by.values()];
-  }, [data]);
+    const anchors = { ...info.anchors, ...myFixes };
+    const list = [...by.values()];
+    const fit = fitFrom(list.filter((b) => anchors[b.name]).map((b) => ({ x: b.x, y: b.y, ...anchors[b.name] }))) ?? GUESS;
+    for (const b of list) {
+      const a = anchors[b.name];
+      Object.assign(b, a ?? apply(fit, b.x, b.y), { placed: !!a });
+    }
+    return list;
+  }, [data, info, myFixes]);
 
   const crew = sync.crewId ? sync.members : [];
   const [sel, setSel] = useState<{ building: string; key: string } | null>(null);
@@ -131,6 +181,35 @@ export default function MapPage({
     if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true;
     if (d.moved) setT(clamp(z, d.tx + dx, d.ty + dy));
   };
+  const toUV = (cx: number, cy: number) => {
+    const r = size();
+    return { u: (cx - r.left - t.x) / (r.width * z), v: (cy - r.top - t.y) / (r.height * z) };
+  };
+  useEffect(() => {
+    if (!dragPin) return;
+    const move = (e: PointerEvent) => setDragPin((d) => (d ? { ...d, ...toUV(e.clientX, e.clientY) } : d));
+    const up = (e: PointerEvent) => {
+      const p = toUV(e.clientX, e.clientY);
+      const clampUV = (n: number) => +Math.min(1, Math.max(0, n)).toFixed(4);
+      setMyFixes((f) => ({ ...f, [dragPin.name]: { u: clampUV(p.u), v: clampUV(p.v) } }));
+      setDragPin(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragPin?.name]);
+  const [copied, setCopied] = useState(false);
+  const copyFixes = async () => {
+    const all = { ...info.anchors, ...myFixes };
+    await navigator.clipboard.writeText(JSON.stringify({ image: info.image, anchors: all }));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
   const onUp = (e: React.PointerEvent) => {
     const d = drag.current;
     drag.current = null;
@@ -176,21 +255,27 @@ export default function MapPage({
             onPointerUp={onUp}
           >
             <div className="map-inner" style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${z})` }}>
-              <img src={dataUrl("maps/looty-bay.png")} alt="Looty Bay map" draggable={false} />
+              <img src={dataUrl(`maps/${info.image}`)} alt="Looty Bay map" draggable={false} />
               {shown.map((b) => {
                 const have = b.keys.some((k) => inv.count(k.key.id) > 0);
                 const on = selB?.name === b.name;
+                const pos = dragPin?.name === b.name ? dragPin : b;
                 return (
                   <button
                     key={b.name}
-                    className={`map-pin${have ? " have" : ""}${on ? " on" : ""}`}
-                    style={{ left: `${b.u * 100}%`, top: `${b.v * 100}%`, transform: `translate(-50%, -100%) scale(${pinScale / z})` }}
-                    onClick={() => setSel(on ? null : { building: b.name, key: b.keys[0].key.id })}
+                    className={`map-pin${have ? " have" : ""}${on ? " on" : ""}${fixing && b.placed ? " placed" : ""}${fixing ? " fixing" : ""}`}
+                    style={{ left: `${pos.u * 100}%`, top: `${pos.v * 100}%`, transform: `translate(-50%, -100%) scale(${pinScale / z})` }}
+                    onPointerDown={(e) => {
+                      if (!fixing) return;
+                      e.stopPropagation();
+                      setDragPin({ name: b.name, u: b.u, v: b.v });
+                    }}
+                    onClick={() => !fixing && setSel(on ? null : { building: b.name, key: b.keys[0].key.id })}
                     title={`${b.name}: ${b.keys.length} key${b.keys.length > 1 ? "s" : ""}`}
                   >
                     <Icon name="key" size={16} />
                     {b.keys.length > 1 && <i>{b.keys.length}</i>}
-                    {(z >= 2.5 || on) && <span className="map-label">{b.name}</span>}
+                    {(z >= 2.5 || on || fixing) && <span className="map-label">{b.name}</span>}
                   </button>
                 );
               })}
@@ -227,6 +312,24 @@ export default function MapPage({
           <button className={adding ? "primary" : "primary ghost"} onClick={() => setAdding((a) => !a)}>
             {adding ? "Click the map to drop it…" : "Add a pin"}
           </button>
+        </div>
+        <div className="map-fix">
+          <button className={fixing ? "primary" : "primary ghost"} onClick={() => setFixing((f) => !f)}>
+            {fixing ? "Done fixing pins" : "Fix pins"}
+          </button>
+          {fixing && (
+            <>
+              <span className="muted">
+                Drag 3 or 4 buildings you know (spread out, one per island is best) onto their real spot. The others line up from them. Placed: {Object.keys(myFixes).length}
+              </span>
+              <button className="link-btn" onClick={copyFixes}>{copied ? "Copied ✓" : "Copy positions"}</button>
+              {Object.keys(myFixes).length > 0 && (
+                <button className="link-btn" onClick={() => setMyFixes({})}>
+                  Undo my fixes
+                </button>
+              )}
+            </>
+          )}
         </div>
         {Object.keys(myPins).length > 0 && (
           <ul className="map-mine">
