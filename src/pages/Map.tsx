@@ -41,7 +41,7 @@ const apply = (f: Fit, x: number, y: number): UV => ({ u: f[0] * x + f[1] * y + 
 
 interface MapInfo { image: string; aspect?: number; anchors: Record<string, UV> }
 
-const MIN_Z = 1, MAX_Z = 6;
+const MIN_Z = 1, MAX_Z = 4;
 
 interface Building {
   name: string;
