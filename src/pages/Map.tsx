@@ -41,7 +41,7 @@ const apply = (f: Fit, x: number, y: number): UV => ({ u: f[0] * x + f[1] * y + 
 
 interface MapInfo { image: string; aspect?: number; anchors: Record<string, UV> }
 
-const MIN_Z = 1, MAX_Z = 4;
+const MIN_Z = 1, MAX_Z = 5;
 
 interface Building {
   name: string;
@@ -65,14 +65,14 @@ export default function MapPage({
   setMyPins: (v: Record<string, MapPin> | ((o: Record<string, MapPin>) => Record<string, MapPin>)) => void;
   myName: string;
 }) {
-  const [info, setInfo] = useState<MapInfo>({ image: "looty-bay-hd.webp", aspect: 1.3563, anchors: {} });
+  const [info, setInfo] = useState<MapInfo>({ image: "looty-bay-game.webp", aspect: 1.3699, anchors: {} });
   useEffect(() => {
     fetch(dataUrl("maps/looty-bay.json"))
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => j && setInfo(j))
       .catch(() => {});
   }, []);
-  const [myFixes, setMyFixes] = useLocal<Record<string, UV>>("fence.map.anchors.v2", {});
+  const [myFixes, setMyFixes] = useLocal<Record<string, UV>>("fence.map.anchors.v3", {});
   const [fixing, setFixing] = useState(false);
   const [dragPin, setDragPin] = useState<{ name: string; u: number; v: number } | null>(null);
 

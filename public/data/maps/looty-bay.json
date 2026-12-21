@@ -1,22 +1,94 @@
 {
- "image": "looty-bay-hd.webp",
- "aspect": 1.3563,
+ "image": "looty-bay-game.webp",
+ "aspect": 1.3699,
  "anchors": {
   "Looty Bay Bank": {
-   "u": 0.7583,
-   "v": 0.3398
-  },
-  "Grand Hotel": {
-   "u": 0.2593,
-   "v": 0.5096
+   "u": 0.7474,
+   "v": 0.2917
   },
   "Police Station": {
-   "u": 0.4604,
-   "v": 0.7208
+   "u": 0.45,
+   "v": 0.6647
   },
   "Art Gallery": {
-   "u": 0.501,
-   "v": 0.8494
+   "u": 0.4838,
+   "v": 0.7905
+  },
+  "Grand Hotel": {
+   "u": 0.2668,
+   "v": 0.4581
+  },
+  "Convenience Store \u00b7 Downtown \u00b7 North": {
+   "u": 0.858,
+   "v": 0.3986
+  },
+  "Convenience Store \u00b7 Sunny Beach": {
+   "u": 0.2257,
+   "v": 0.5844
+  },
+  "Equipment Store: East": {
+   "u": 0.7143,
+   "v": 0.7863
+  },
+  "Equipment Store: West": {
+   "u": 0.2833,
+   "v": 0.5982
+  },
+  "Gun Shop: East": {
+   "u": 0.7954,
+   "v": 0.7718
+  },
+  "Gun Shop: West": {
+   "u": 0.2756,
+   "v": 0.6342
+  },
+  "Reef Hotel": {
+   "u": 0.2365,
+   "v": 0.702
+  },
+  "Gas Station": {
+   "u": 0.6673,
+   "v": 0.5447
+  },
+  "Pharmacy \u00b7 Downtown": {
+   "u": 0.7541,
+   "v": 0.56
+  },
+  "Pharmacy \u00b7 Sunny Beach": {
+   "u": 0.3077,
+   "v": 0.6184
+  },
+  "Strip Club": {
+   "u": 0.1688,
+   "v": 0.6882
+  },
+  "Rusty Burgers Caf\u00e9": {
+   "u": 0.6662,
+   "v": 0.6298
+  },
+  "Ocean Breeze Caf\u00e9": {
+   "u": 0.2589,
+   "v": 0.9042
+  },
+  "Convenience Store \u00b7 Downtown \u00b7 Center": {
+   "u": 0.8221,
+   "v": 0.5636
+  },
+  "Cottage No. 4": {
+   "u": 0.3279,
+   "v": 0.2135
+  },
+  "Electronics Store \u00b7 Sunny Beach": {
+   "u": 0.3197,
+   "v": 0.624
+  },
+  "Noble's Mansion": {
+   "u": 0.2551,
+   "v": 0.1798
+  },
+  "Seasons Hotel": {
+   "u": 0.2963,
+   "v": 0.6998
   }
  }
 }
