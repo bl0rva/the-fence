@@ -41,7 +41,7 @@ const apply = (f: Fit, x: number, y: number): UV => ({ u: f[0] * x + f[1] * y + 
 
 interface MapInfo { image: string; aspect?: number; anchors: Record<string, UV> }
 
-const MIN_Z = 1, MAX_Z = 6;
+const MIN_Z = 1, MAX_Z = 4;
 
 interface Building {
   name: string;
@@ -65,7 +65,7 @@ export default function MapPage({
   setMyPins: (v: Record<string, MapPin> | ((o: Record<string, MapPin>) => Record<string, MapPin>)) => void;
   myName: string;
 }) {
-  const [info, setInfo] = useState<MapInfo>({ image: "looty-bay.svg", aspect: 1.3563, anchors: {} });
+  const [info, setInfo] = useState<MapInfo>({ image: "looty-bay-hd.webp", aspect: 1.3563, anchors: {} });
   useEffect(() => {
     fetch(dataUrl("maps/looty-bay.json"))
       .then((r) => (r.ok ? r.json() : null))
