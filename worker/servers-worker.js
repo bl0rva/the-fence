@@ -6,8 +6,8 @@
 //    a secret DISCORD_WEBHOOK, a KV namespace bound as STATE, and a cron trigger "*/5 * * * *".
 const SOURCE = "https://robrunserverlist.com/api/servers";
 const STEAM = "https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/?appid=4262460&count=10&maxlength=300&feeds=steam_community_announcements";
-const SITE = "https://bl0rva.github.io";
-const SITE_URL = "https://bl0rva.github.io/the-fence/#servers";
+const SITE = "https://bl0rva.github.io"; // only the old address reads this relay; thefence.vip has its own (functions/api)
+const SITE_URL = "https://thefence.vip/#servers"; // where Discord alerts link
 const CORS = { "Access-Control-Allow-Origin": SITE, "Access-Control-Allow-Methods": "GET", Vary: "Origin" };
 const UA = { Accept: "application/json", "User-Agent": "the-fence-fan-site" };
 

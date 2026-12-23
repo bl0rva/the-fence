@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { dataUrl } from "../data";
 import { Icon } from "../Icons";
+import { onOldSite } from "../move";
 import { countdown, useLocal, useNow } from "../store";
 
 const HOUR = 3_600_000;
 const WIPE = 168 * HOUR;
 const NEW_FOR = 3 * HOUR;
 const REFRESH = 60_000;
+const STALE = 2 * HOUR;
 const POP = ["Low", "Medium", "High"];
 
 interface Server {
@@ -25,11 +27,10 @@ interface Feed {
   closed: { id: number; name: string; startTs: number; lastSeen: number }[];
 }
 
-// Live from robrunserverlist.com through our Cloudflare Worker relay (it asks them at most once a
-// minute). If the relay is down, the copy the site's GitHub Action saves into data/servers.json.
-// One failed try per page load, so a broken relay doesn't keep erroring.
-const RELAY = "https://the-fence-servers.bl0rva.workers.dev/";
-let directBlocked = false;
+// Live from robrunserverlist.com through our relay (it asks them at most once a minute):
+// functions/api/servers.js on thefence.vip, the separate worker on the old GitHub address.
+// If the relay is down, the copy in data/servers.json, unless it's too old to be true.
+const RELAY = onOldSite ? "https://the-fence-servers.bl0rva.workers.dev/" : "/api/servers";
 function toFeed(json: any): Feed | null {
   const region = json?.regions?.find((r: { id: string }) => r.id === "na");
   const block = region?.types?.veterans;
@@ -50,19 +51,18 @@ function toFeed(json: any): Feed | null {
   };
 }
 async function loadFeed(): Promise<Feed> {
-  if (!directBlocked) {
-    try {
-      const res = await fetch(RELAY, { cache: "no-store" });
-      const feed = res.ok ? toFeed(await res.json()) : null;
-      if (feed) return feed;
-    } catch {
-      /* not readable from a browser */
-    }
-    directBlocked = true;
+  try {
+    const res = await fetch(RELAY, { cache: "no-store" });
+    const feed = res.ok ? toFeed(await res.json()) : null;
+    if (feed) return feed;
+  } catch {
+    /* relay down: use the saved copy */
   }
   const res = await fetch(`${dataUrl("servers.json")}?t=${Date.now()}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return (await res.json()) as Feed;
+  const saved = (await res.json()) as Feed;
+  if (Date.now() - saved.updatedAt > STALE) throw new Error("the live list is down");
+  return saved;
 }
 
 const fmt = (t: number) =>
