@@ -124,9 +124,8 @@ export function useCrewSync(name: string, counts: Record<string, number>, pins: 
     return () => clearTimeout(t);
   }, [crewId, name, counts, pins]);
 
-  const leave = async () => {
-    const id = crewId;
-    setCrewId("");
+  /** Takes your entry out of the crew's list but keeps the crew code in this browser. */
+  const removeEntry = async (id = crewId) => {
     if (!id || !syncAvailable) return;
     try {
       const { db, uid, fb } = await connect();
@@ -135,7 +134,11 @@ export function useCrewSync(name: string, counts: Record<string, number>, pins: 
       /* already gone */
     }
   };
+  const leave = () => {
+    setCrewId("");
+    return removeEntry(crewId);
+  };
 
-  return { crewId, join: (code: string) => setCrewId(normalizeCrewCode(code)), leave, members, status, error };
+  return { crewId, join: (code: string) => setCrewId(normalizeCrewCode(code)), leave, removeEntry, members, status, error };
 }
 export type CrewSync = ReturnType<typeof useCrewSync>;

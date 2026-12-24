@@ -10,6 +10,7 @@ import KeysPage from "./pages/Keys";
 import MapPage from "./pages/Map";
 import type { MapPin } from "./sync";
 import SentencePage from "./pages/Sentence";
+import MoveBanner from "./MoveBanner";
 import Snow from "./Snow";
 import { exportProgress, importProgress } from "./backup";
 import { useCrewSync } from "./sync";
@@ -72,6 +73,7 @@ export default function App() {
           ))}
         </nav>
       </header>
+      <MoveBanner leaveOldCrewEntry={() => sync.removeEntry()} />
       {data && <StatsBar data={data} inv={inv} />}
       <main>
         {error && <p className="error">{error}</p>}

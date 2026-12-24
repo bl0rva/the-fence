@@ -2,13 +2,29 @@
 const PREFIXES = ["robrun.", "fence."];
 const FORMAT = "the-fence-backup";
 
-export function exportProgress() {
+/** Everything saved in this browser, by localStorage key. */
+export function readProgress() {
   const data: Record<string, string> = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i)!;
     if (PREFIXES.some((p) => k.startsWith(p))) data[k] = localStorage.getItem(k)!;
   }
-  const blob = new Blob([JSON.stringify({ format: FORMAT, version: 1, savedAt: new Date().toISOString(), data }, null, 1)], {
+  return data;
+}
+
+/** Replaces this browser's progress. Throws with a readable message if there is nothing to load. */
+export function writeProgress(data: Record<string, unknown>) {
+  const entries = Object.entries(data).filter(([k, v]) => PREFIXES.some((p) => k.startsWith(p)) && typeof v === "string");
+  if (!entries.length) throw new Error("That backup is empty.");
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i)!;
+    if (PREFIXES.some((p) => k.startsWith(p))) localStorage.removeItem(k);
+  }
+  for (const [k, v] of entries) localStorage.setItem(k, v as string);
+}
+
+export function exportProgress() {
+  const blob = new Blob([JSON.stringify({ format: FORMAT, version: 1, savedAt: new Date().toISOString(), data: readProgress() }, null, 1)], {
     type: "application/json",
   });
   const a = document.createElement("a");
@@ -29,12 +45,6 @@ export async function importProgress(file: File) {
     throw new Error("That file isn't a Fence backup.");
   }
   if (json.format !== FORMAT || !json.data || typeof json.data !== "object") throw new Error("That file isn't a Fence backup.");
-  const entries = Object.entries(json.data).filter(([k, v]) => PREFIXES.some((p) => k.startsWith(p)) && typeof v === "string");
-  if (!entries.length) throw new Error("That backup is empty.");
-  for (let i = localStorage.length - 1; i >= 0; i--) {
-    const k = localStorage.key(i)!;
-    if (PREFIXES.some((p) => k.startsWith(p))) localStorage.removeItem(k);
-  }
-  for (const [k, v] of entries) localStorage.setItem(k, v as string);
+  writeProgress(json.data);
   location.reload();
 }

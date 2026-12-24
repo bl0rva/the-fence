@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { dataUrl } from "../data";
+import { onOldSite } from "../move";
 import { useLocal } from "../store";
 import { Icon } from "../Icons";
 
@@ -18,14 +19,27 @@ interface Feed {
 
 const TAGS = ["Patch", "Hotfix", "Event", "Servers", "Launch", "News"];
 
+/** Live on thefence.vip (functions/api/updates.js); otherwise the copy saved with the site. */
+async function loadUpdates(): Promise<Feed> {
+  if (!onOldSite) {
+    try {
+      const res = await fetch("/api/updates");
+      if (res.ok) return await res.json();
+    } catch {
+      /* use the saved copy */
+    }
+  }
+  const res = await fetch(dataUrl("updates.json"));
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 export default function UpdatesPage() {
   const [feed, setFeed] = useState<Feed | null>(null);
   const [failed, setFailed] = useState(false);
   const [tag, setTag] = useLocal("fence.upd.tag", "All");
   useEffect(() => {
-    fetch(dataUrl("updates.json"))
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setFeed, () => setFailed(true));
+    loadUpdates().then(setFeed, () => setFailed(true));
   }, []);
 
   const posts = (feed?.posts ?? []).filter((p) => tag === "All" || p.tags.includes(tag));
@@ -72,7 +86,7 @@ export default function UpdatesPage() {
       </div>
       {feed && (
         <p className="legend muted">
-          From {feed.source}, fetched {new Date(feed.fetched).toLocaleString()}. Once the site is on GitHub this refreshes automatically every few hours.
+          From {feed.source}, fetched {new Date(feed.fetched).toLocaleString()}.
         </p>
       )}
     </section>

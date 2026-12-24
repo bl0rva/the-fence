@@ -13,7 +13,7 @@ An unofficial fan-made companion site for **ROB RUN** by Kefir. Free, no ads, ma
 - **Servers**: live NA Veterans server list with wipe countdowns, new-server alerts and a pin for your server.
 - **Updates**: ROB RUN patch notes and news from Steam.
 
-Progress is saved in your own browser (localStorage). Nothing is uploaded.
+Progress is saved in your own browser (localStorage), and screenshots never leave it. If you join a crew, your name, item counts and map pins are shared with that crew through Firebase. thefence.vip counts visits with Cloudflare Web Analytics, which uses no cookies.
 
 ## Running it locally
 
@@ -27,7 +27,15 @@ npm run build      # production build in dist/
 
 ## Deploying
 
-`.github/workflows/deploy.yml` builds the site and deploys it to GitHub Pages on every push to `main` and every 10 minutes, refreshing the server list and Steam news each time. In the repo settings, set **Pages → Source** to **GitHub Actions**.
+The site lives at <https://thefence.vip> on Cloudflare Pages, which builds every push to `main`:
+
+- Build command `npm run build`, output directory `dist`. Node comes from `.node-version`.
+- `functions/api` holds two small live endpoints, `/api/servers` and `/api/updates`, so the site needs no scheduled rebuilds.
+- `worker/servers-worker.js` is a separate worker, pasted in the Cloudflare dashboard. It serves the server list to the old address and posts the optional Discord alerts.
+
+### Old address
+
+Until everyone has moved, `.github/workflows/deploy.yml` also builds the site and deploys it to GitHub Pages on every push to `main` and every 10 minutes, refreshing the server list and Steam news each time. In the repo settings, set **Pages → Source** to **GitHub Actions**.
 
 ## License
 
