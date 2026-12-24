@@ -14,6 +14,8 @@ import {
 import type { Inventory } from "../inventory";
 import { Icon } from "../Icons";
 import { useLocal } from "../store";
+import { PhoneSummary } from "../Phone";
+import { usePhone } from "../usePhone";
 
 type Status = "all" | "complete" | "progress" | "todo";
 type Sort = "game" | "az" | "progress";
@@ -25,7 +27,11 @@ export default function CollectionsPage({ data, inv }: { data: GameData; inv: In
   const [tier, setTier] = useLocal<"all" | Tier>("fence.col.tier", "all");
   const [status, setStatus] = useLocal<Status>("fence.col.status", "all");
   const [sort, setSort] = useLocal<Sort>("fence.col.sort", "game");
-  const [view, setView] = useLocal<"grid" | "list">("fence.col.view", "grid");
+  const phone = usePhone();
+  const [deskView, setDeskView] = useLocal<"grid" | "list">("fence.col.view", "grid");
+  const [phoneView, setPhoneView] = useLocal<"grid" | "list">("fence.col.phoneView", "list");
+  const [view, setView] = phone ? [phoneView, setPhoneView] : [deskView, setDeskView];
+  const [finding, setFinding] = useState(() => !!query || status !== "all" || sort !== "game");
   const [selected, setSelected] = useState<{ item: string; set: number } | null>(null);
   const { collections } = data.catalog;
   const q = normalize(query.trim());
@@ -55,17 +61,22 @@ export default function CollectionsPage({ data, inv }: { data: GameData; inv: In
             <h1 className="title">Collections</h1>
             <p className="sub">Track every collection set, its items, and pack it out for cash.</p>
           </div>
-          <div className="filters">
+          {phone && (
+            <button className={finding ? "find-btn on" : "find-btn"} aria-expanded={finding} aria-label="Search and sort" onClick={() => setFinding(!finding)}>
+              <Icon name="search" size={22} />
+            </button>
+          )}
+          <div className="filters" hidden={phone && !finding}>
             <label className="search">
               <Icon name="search" />
               <input type="search" placeholder="Search sets or items…" value={query} onChange={(e) => setQuery(e.target.value)} />
             </label>
-            <select value={tier} onChange={(e) => setTier(e.target.value as "all" | Tier)} aria-label="Tier">
+            {!phone && <select value={tier} onChange={(e) => setTier(e.target.value as "all" | Tier)} aria-label="Tier">
               <option value="all">All tiers</option>
               <option value="basic">Basic</option>
               <option value="purple">Purple</option>
               <option value="gold">Gold</option>
-            </select>
+            </select>}
             <select value={status} onChange={(e) => setStatus(e.target.value as Status)} aria-label="Status">
               <option value="all">All statuses</option>
               <option value="progress">In progress</option>
@@ -87,6 +98,28 @@ export default function CollectionsPage({ data, inv }: { data: GameData; inv: In
             </div>
           </div>
         </div>
+
+        {phone && (
+          <>
+            <PhoneSummary data={data} inv={inv} />
+            <div className="tier-chips">
+              <button className={tier === "all" ? "chip on" : "chip"} onClick={() => setTier("all")}>
+                All
+              </button>
+              {TIERS.map((t) => {
+                const all = collections.filter((c) => c.tier === t.tier);
+                return (
+                  <button key={t.tier} className={tier === t.tier ? "chip on" : "chip"} onClick={() => setTier(t.tier)}>
+                    <i className={`sq ${t.tier}`} /> {TIER_LABEL[t.tier]}{" "}
+                    <small>
+                      {all.filter((c) => progressOf(c, inv.count).complete).length}/{all.length}
+                    </small>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
 
         {TIERS.map((t) => {
           const all = collections.filter((c) => c.tier === t.tier);
@@ -143,7 +176,7 @@ function SetCard({
   const got = c.items.filter((i) => inv.count(i.id) >= i.quantity).length;
   const reward = TIERS.find((t) => t.tier === c.tier)!.reward;
   return (
-    <article className={p.complete ? "set-card complete" : "set-card"}>
+    <article className={`set-card tier-${c.tier}${p.complete ? " complete" : ""}`}>
       <div className="set-title">
         <h3>{setNickname(c.id)}</h3>
         <span className="set-badges">
@@ -226,6 +259,8 @@ function ItemDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
+    <>
+    <div className="backdrop" onClick={onClose} />
     <aside className="panel drawer" aria-label={item.name}>
       <button className="x" onClick={onClose} aria-label="Close">
         <Icon name="close" />
@@ -286,7 +321,7 @@ function ItemDrawer({
           </li>
         ))}
       </ul>
-      <h3 className="drawer-h">
+      <h3 className="drawer-h qty-h">
         <Icon name="layers" /> {need > 1 ? `Bulk quantity (x${need})` : "Quantity"}
       </h3>
       <div className="stepper big">
@@ -303,5 +338,6 @@ function ItemDrawer({
       </div>
       <p className="legend muted">● guaranteed &nbsp; ○ random · community data from {data.catalog.date}</p>
     </aside>
+    </>
   );
 }

@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import "./app.css";
-import { TIERS, loadGameData, money, progressOf, type GameData } from "./data";
+import "./phone.css";
+import { loadGameData, money, type GameData } from "./data";
 import { useInventory, type Inventory } from "./inventory";
 import { useLocal } from "./store";
+import { useArmed, useStats } from "./stats";
+import { PhoneNav } from "./Phone";
+import { usePhone } from "./usePhone";
 import DetectPage from "./Detect";
 import CollectionsPage from "./pages/Collections";
 import CrewPage from "./pages/Crew";
@@ -29,16 +33,18 @@ const TABS: { id: string; label: string; icon: IconName }[] = [
   { id: "updates", label: "Updates", icon: "megaphone" },
 ];
 
-const tabFromHash = () => {
+const tabFromHash = (phone: boolean) => {
   const h = location.hash.slice(1);
   if (h === "detect") return "scan";
-  return TABS.some((t) => t.id === h) ? h : "scan";
+  // the scanner is mostly for the PC you play on, so phones open on Collections
+  return TABS.some((t) => t.id === h) ? h : phone ? "collections" : "scan";
 };
 
 export default function App() {
   const [data, setData] = useState<GameData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState(tabFromHash);
+  const phone = usePhone();
+  const [tab, setTab] = useState(() => tabFromHash(phone));
   const [snow, setSnow] = useLocal("fence.snow", true);
   const [scanning, setScanning] = useState(false);
   const inv = useInventory();
@@ -48,15 +54,24 @@ export default function App() {
 
   useEffect(() => {
     loadGameData().then(setData, (e) => setError(String(e)));
-    const onHash = () => setTab(tabFromHash());
+  }, []);
+  useEffect(() => {
+    const onHash = () => {
+      setTab(tabFromHash(phone));
+      if (phone) window.scrollTo(0, 0);
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, []);
+  }, [phone]);
+
+  // The item recognizer is a big load, so a phone only starts it once the Scan tab is opened.
+  const [scanOpened, setScanOpened] = useState(false);
+  if (!scanOpened && (!phone || tab === "scan")) setScanOpened(true);
 
   return (
-    <div className={snow ? "app winter" : "app"}>
+    <div className={`app${snow ? " winter" : ""}${phone ? ` phone on-${tab}` : ""}`}>
       {snow && <Snow />}
-      <header className="top panel">
+      {!phone && <header className="top panel">
         <a className="brand" href="#scan">
           <span className="game">ROB RUN</span>
           <span className="bar-v" />
@@ -72,14 +87,14 @@ export default function App() {
             </a>
           ))}
         </nav>
-      </header>
+      </header>}
       <MoveBanner leaveOldCrewEntry={() => sync.removeEntry()} />
-      {data && <StatsBar data={data} inv={inv} />}
+      {data && !phone && <StatsBar data={data} inv={inv} />}
       <main>
         {error && <p className="error">{error}</p>}
         {!data && !error && <p className="muted pad">Loading…</p>}
         {/* the scanner stays mounted on every tab, so a live screen share keeps scanning */}
-        {data && (
+        {data && scanOpened && (
           <div hidden={tab !== "scan"}>
             <DetectPage data={data} inv={inv} onLive={setScanning} />
           </div>
@@ -102,6 +117,7 @@ export default function App() {
           {snow ? "Turn snow off" : "Let it snow"}
         </button>
       </footer>
+      {phone && <PhoneNav tab={tab} scanning={scanning} inv={inv} snow={snow} setSnow={setSnow} />}
     </div>
   );
 }
@@ -109,26 +125,9 @@ export default function App() {
 function StatsBar({ data, inv }: { data: GameData; inv: Inventory }) {
   const [name, setName] = useLocal("fence.name", "");
   const [backupMsg, setBackupMsg] = useState("");
-  const [armed, setArmed] = useState(false);
-  const [sellArmed, setSellArmed] = useState(false);
-  const s = useMemo(() => {
-    const cs = data.catalog.collections;
-    const reward = (id: number) => TIERS.find((t) => t.tier === cs[id].tier)!.reward;
-    const ready = cs.filter((c) => progressOf(c, inv.count).complete);
-    const tier = (t: string) => ({
-      done: ready.filter((c) => c.tier === t).length,
-      all: cs.filter((c) => c.tier === t).length,
-    });
-    return {
-      ready: ready.length,
-      readyValue: ready.reduce((a, c) => a + reward(c.id), 0),
-      packed: inv.packed.length,
-      packedValue: inv.packed.reduce((a, id) => a + reward(id), 0),
-      basic: tier("basic"),
-      purple: tier("purple"),
-      gold: tier("gold"),
-    };
-  }, [data, inv.count, inv.packed]);
+  const [armed, pressWipe] = useArmed(inv.clear);
+  const [sellArmed, pressSell] = useArmed(inv.sell);
+  const s = useStats(data, inv);
   return (
     <section className="stats-bar panel">
       <div className="who">
@@ -197,15 +196,7 @@ function StatsBar({ data, inv }: { data: GameData; inv: Inventory }) {
         <button
           className={sellArmed ? "sell-btn armed" : "sell-btn"}
           disabled={!s.packed}
-          onClick={() => {
-            if (sellArmed) {
-              inv.sell();
-              setSellArmed(false);
-            } else {
-              setSellArmed(true);
-              setTimeout(() => setSellArmed(false), 4000);
-            }
-          }}
+          onClick={pressSell}
           title="You sold your packed cargo: clears the packed counter"
         >
           <Icon name="cash" size={16} /> {sellArmed ? "SURE?" : "SELL"}
@@ -224,15 +215,7 @@ function StatsBar({ data, inv }: { data: GameData; inv: Inventory }) {
       ))}
       <button
         className={armed ? "wipe armed" : "wipe"}
-        onClick={() => {
-          if (armed) {
-            inv.clear();
-            setArmed(false);
-          } else {
-            setArmed(true);
-            setTimeout(() => setArmed(false), 4000);
-          }
-        }}
+        onClick={pressWipe}
       >
         <strong>
           <Icon name="refresh" /> {armed ? "SURE?" : "NEW WIPE"}

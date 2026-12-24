@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Icon } from "../Icons";
 import { iconUrl, money, type GameData, type KeyDetail, type KeyItem, type KeyTool } from "../data";
 import type { Inventory } from "../inventory";
 import type { CrewSync } from "../sync";
 import { useLocal } from "../store";
+import { usePhone } from "../usePhone";
 
 type Show = "have" | "missing" | "all";
 type Kind = "all" | "ID Card" | "Keycard" | "Room Key" | "Safe Key" | "Yacht Key";
 
-const RARITY_COLOR: Record<KeyItem["rarity"], string> = {
+export const RARITY_COLOR: Record<KeyItem["rarity"], string> = {
   Uncommon: "#6fd3a0",
   Epic: "#b98cff",
   Legendary: "#f3c35b",
@@ -29,6 +30,7 @@ export default function KeysPage({ data, inv, sync }: { data: GameData; inv: Inv
   const [kind, setKind] = useLocal<Kind>("fence.keys.kind", "all");
   const crew = sync.crewId ? sync.members : [];
   const [open, setOpen] = useState<string | null>(null);
+  const phone = usePhone();
 
   const onHand = data.keys.filter((k) => inv.count(k.id) > 0);
   const handCount = onHand.reduce((a, k) => a + inv.count(k.id), 0);
@@ -45,6 +47,15 @@ export default function KeysPage({ data, inv, sync }: { data: GameData; inv: Inv
     if (show === "missing") return inv.count(k.id) === 0;
     return true;
   });
+  // phones show short rows, with the keys you can run first
+  const have = list.filter((k) => inv.count(k.id) > 0);
+  const missing = list.filter((k) => inv.count(k.id) === 0);
+  const groups = phone
+    ? [
+        { title: `On hand (${have.reduce((a, k) => a + inv.count(k.id), 0)})`, note: `worth ${money(have.reduce((a, k) => a + inv.count(k.id) * k.value, 0))}`, keys: have },
+        { title: "Don't have", note: `${missing.length} keys`, keys: missing },
+      ].filter((g) => g.keys.length)
+    : [{ title: "", note: "", keys: list }];
   const last = inv.runs[inv.runs.length - 1];
   const lastKey = last && data.keysById.get(last.id);
 
@@ -106,8 +117,15 @@ export default function KeysPage({ data, inv, sync }: { data: GameData; inv: Inv
         <p className="muted pad">{show === "have" ? "No keys on hand. Scan your bag or storage on the Scan tab, or add them with +." : "Nothing here."}</p>
       )}
 
+      {groups.map((g) => (
+      <Fragment key={g.title}>
+      {g.title && (
+        <h2 className="phone-h">
+          {g.title} <small>{g.note}</small>
+        </h2>
+      )}
       <div className="key-grid">
-        {list.map((k) => {
+        {g.keys.map((k) => {
           const n = inv.count(k.id);
           const holders = crew.filter((m) => (m.items[k.id] ?? 0) > 0);
           return (
@@ -128,6 +146,7 @@ export default function KeysPage({ data, inv, sync }: { data: GameData; inv: Inv
                   <span className="key-place">{k.place}</span>
                   <span className="key-kind">
                     <i>{k.rarity}</i> {k.name}
+                    {phone && ` · ${money(k.value)}`}
                   </span>
                 </div>
               </div>
@@ -153,7 +172,9 @@ export default function KeysPage({ data, inv, sync }: { data: GameData; inv: Inv
           );
         })}
       </div>
-      <p className="hint">Click a key for where it's used and what to bring. Runnin' It takes the key off your count, since it gets used or lost on the run either way. NEW WIPE clears the run log. Key info from MetaForge.</p>
+      </Fragment>
+      ))}
+      <p className="hint">{phone ? "Tap" : "Click"} a key for where it's used and what to bring. Runnin' It takes the key off your count, since it gets used or lost on the run either way. NEW WIPE clears the run log. Key info from MetaForge.</p>
     </section>
     {openKey && <KeyDrawer k={openKey} info={data.keyDetails.get(openKey.id)} inv={inv} crew={crew} onClose={() => setOpen(null)} />}
     </div>
@@ -170,6 +191,8 @@ export function KeyDrawer({ k, info, inv, crew, onClose }: { k: KeyItem; info?: 
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
   return (
+    <>
+    <div className="backdrop" onClick={onClose} />
     <aside className="panel drawer key-drawer" aria-label={`${k.place} ${k.name}`} style={{ ["--rar" as string]: RARITY_COLOR[k.rarity] }}>
       <button className="x" onClick={onClose} aria-label="Close">
         <Icon name="close" />
@@ -270,7 +293,7 @@ export function KeyDrawer({ k, info, inv, crew, onClose }: { k: KeyItem; info?: 
         </>
       )}
 
-      <h3 className="drawer-h">
+      <h3 className="drawer-h qty-h">
         <Icon name="layers" /> On hand
       </h3>
       <div className="stepper big">
@@ -283,6 +306,7 @@ export function KeyDrawer({ k, info, inv, crew, onClose }: { k: KeyItem; info?: 
         </button>
       </div>
     </aside>
+    </>
   );
 }
 

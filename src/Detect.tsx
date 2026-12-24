@@ -5,6 +5,7 @@ import type { Inventory } from "./inventory";
 import { DetectorPool, type DetectResult } from "./detect/pool";
 import type { RGBA } from "./detect/detector";
 import { useLocal } from "./store";
+import { usePhone } from "./usePhone";
 
 const TIER_COLOR: Record<Tier, string> = { basic: "#6fd3a0", purple: "#b98cff", gold: "#f3c35b" };
 const KEY_COLOR = "#5fd0ff";
@@ -13,6 +14,9 @@ const RATES = [
   { label: "1 per second", ms: 1000 },
   { label: "As fast as possible", ms: 0 },
 ];
+
+// phone browsers have no screen sharing
+const canShare = !!navigator.mediaDevices?.getDisplayMedia;
 
 let pool: Promise<DetectorPool> | null = null;
 
@@ -90,6 +94,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
   const [auto, setAuto] = useLocal("fence.autoMark", true);
   const [marked, setMarked] = useState(false);
   const [drag, setDrag] = useState(false);
+  const phone = usePhone();
   const fileRef = useRef<HTMLInputElement>(null);
   const viewRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -104,7 +109,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
       .then(() => {
         if (gone) return;
         setReady(true);
-        setStatus(`Ready (${((performance.now() - t0) / 1000).toFixed(1)} s to load ${data.catalog.items.length + data.keys.length} item and key icons). Everything runs on your PC; no image leaves it.`);
+        setStatus(`Ready (${((performance.now() - t0) / 1000).toFixed(1)} s to load ${data.catalog.items.length + data.keys.length} item and key icons). Everything runs on this device; no image leaves it.`);
       })
       .catch((e) => setStatus(`The recognizer failed to load: ${e}`));
     return () => {
@@ -355,9 +360,9 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
         <h1 className="title" style={{ marginBottom: 10 }}>Scan</h1>
         <div className="controls">
           <button className="primary" disabled={!ready || busy} onClick={() => fileRef.current?.click()}>
-            Upload screenshot
+            {phone ? "Pick a screenshot" : "Upload screenshot"}
           </button>
-          {!live ? (
+          {!canShare ? null : !live ? (
             <button className="primary ghost" disabled={!ready} onClick={startShare}>
               Share your game window
             </button>
@@ -373,7 +378,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
               )}
             </>
           )}
-          <label className="select">
+          {canShare && <label className="select">
             Speed
             <select value={rate} onChange={(e) => setRate(Number(e.target.value))}>
               {RATES.map((r) => (
@@ -382,7 +387,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
                 </option>
               ))}
             </select>
-          </label>
+          </label>}
           <label className="check">
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
             Add found items to my tracker automatically
@@ -409,6 +414,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
       {!result && (
         <div
           className={drag ? "drop on" : "drop"}
+          onClick={phone && ready ? () => fileRef.current?.click() : undefined}
           onDragOver={(e) => {
             e.preventDefault();
             setDrag(true);
@@ -421,7 +427,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
             if (f && ready) openFile(f);
           }}
         >
-          <strong>Drop a ROB RUN screenshot here, or paste one with Ctrl+V</strong>
+          <strong>{phone ? "Pick a ROB RUN screenshot from your photos" : "Drop a ROB RUN screenshot here, or paste one with Ctrl+V"}</strong>
           <span>Open your bag, a storage or the car trunk in game first. Collection items get framed in their tier's colour, keys in blue.</span>
         </div>
       )}
