@@ -3,6 +3,7 @@ import { iconUrl, progressOf, setNickname, type GameData } from "../data";
 import type { Inventory } from "../inventory";
 import { Icon } from "../Icons";
 import { useLocal } from "../store";
+import { usePhone } from "../usePhone";
 import { newCrewCode, syncAvailable, type CrewSync } from "../sync";
 
 interface Member {
@@ -14,6 +15,7 @@ interface Member {
 export default function CrewPage({ data, inv, sync }: { data: GameData; inv: Inventory; sync: CrewSync }) {
   const [name] = useLocal("fence.name", "");
   const crew = useMemo<Member[]>(() => sync.members.map((m) => ({ name: m.name, items: m.items, at: m.at })), [sync.members]);
+  const nameSpot = usePhone() ? "under More" : "in the top bar";
   const [joinCode, setJoinCode] = useState("");
   const [crewCopied, setCrewCopied] = useState(false);
   const [msg, setMsg] = useState("");
@@ -73,7 +75,7 @@ export default function CrewPage({ data, inv, sync }: { data: GameData; inv: Inv
           </div>
           {sync.crewId ? (
             <div className="code-box">
-              <label>Crew code{hasName ? "" : " (set your name in the top bar so friends know who you are)"}</label>
+              <label>Crew code{hasName ? "" : ` (set your name ${nameSpot} so friends know who you are)`}</label>
               <div className="code-row">
                 <input readOnly value={sync.crewId} onFocus={(e) => e.target.select()} aria-label="Crew code" />
                 <button
@@ -102,7 +104,7 @@ export default function CrewPage({ data, inv, sync }: { data: GameData; inv: Inv
                   <Icon name="plus" /> Start a crew
                 </button>
               </div>
-              {!hasName && <p className="hint err">Set your name in the top bar first, so your crew knows who you are.</p>}
+              {!hasName && <p className="hint err">Set your name {nameSpot} first, so your crew knows who you are.</p>}
               <label>Or join with a crew code</label>
               <div className="code-row">
                 <input
