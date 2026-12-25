@@ -1,7 +1,7 @@
 /* Phone layout. App adds .phone when src/usePhone.ts says so; nothing here touches the desktop site. */
-.phone { --nav: calc(62px + env(safe-area-inset-bottom)); --card: rgba(20, 21, 17, 0.75); touch-action: manipulation; }
+.phone { --nav: calc(62px + env(safe-area-inset-bottom)); --top: calc(38px + env(safe-area-inset-top)); --card: rgba(20, 21, 17, 0.75); touch-action: manipulation; }
 .app.phone {
-  padding: calc(12px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(var(--nav) + 20px) calc(16px + env(safe-area-inset-left));
+  padding: calc(12px + var(--top)) calc(16px + env(safe-area-inset-right)) calc(var(--nav) + 20px) calc(16px + env(safe-area-inset-left));
 }
 .phone .panel { backdrop-filter: none; }
 .phone main > .panel, .phone .col-layout > section.panel, .phone .servers > .panel {
@@ -14,6 +14,17 @@
 .phone .link-btn { padding: 6px 4px; }
 .phone [hidden] { display: none !important; }
 .backdrop { display: none; }
+
+/* the site's name along the top of every page */
+.phone-top {
+  position: fixed; left: 0; right: 0; top: 0; z-index: 40; height: var(--top); padding-top: env(safe-area-inset-top);
+  display: flex; align-items: center; justify-content: center; background: #1b1c17; border-bottom: 1px solid var(--line);
+}
+.phone-top .brand { gap: 9px; height: 100%; padding: 0 16px; }
+.phone-top .brand .game { font-size: 16px; color: var(--muted); }
+.phone-top .brand .site { font-size: 22px; color: var(--lime); }
+.phone-top .bar-v { height: 18px; }
+.phone-top .flake { font-size: 14px; margin-left: -2px; }
 
 /* bottom bar */
 .phone-nav {
@@ -143,14 +154,14 @@ body:has(.phone .backdrop), body:has(.phone.on-map) { overflow: hidden; }
 .phone.on-map { padding-bottom: 0; }
 .phone.on-map footer, .phone .map-page .col-head > div:first-child { display: none; }
 .phone .map-frame { margin: 0; }
-.phone .map-box { position: fixed; inset: 0 0 var(--nav); width: auto; height: auto; aspect-ratio: auto; background: #054b5c; max-width: none; border: 0; border-radius: 0; }
+.phone .map-box { position: fixed; inset: var(--top) 0 var(--nav); width: auto; height: auto; aspect-ratio: auto; background: #054b5c; max-width: none; border: 0; border-radius: 0; }
 .phone .map-page .col-head {
-  position: fixed; z-index: 3; margin: 0; top: calc(10px + env(safe-area-inset-top));
+  position: fixed; z-index: 3; margin: 0; top: calc(10px + var(--top));
   left: calc(12px + env(safe-area-inset-left)); right: calc(12px + env(safe-area-inset-right));
 }
 .phone .map-page .filters { flex-wrap: nowrap; }
 .phone .map-page .seg, .phone .map-page .find-btn:not(.on) { background: rgba(23, 24, 18, 0.94); }
-.phone .map-zoom { top: calc(66px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
+.phone .map-zoom { top: 66px; right: calc(12px + env(safe-area-inset-right)); }
 .phone .map-zoom button { width: 44px; height: 44px; }
 .phone .map-pin { padding: 6px 7px; }
 .phone .map-more, .phone .map-toast, .phone .map-side:has(.key-peek) {

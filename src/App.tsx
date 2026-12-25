@@ -71,6 +71,16 @@ export default function App() {
   return (
     <div className={`app${snow ? " winter" : ""}${phone ? ` phone on-${tab}` : ""}`}>
       {snow && <Snow />}
+      {phone && (
+        <header className="phone-top">
+          <a className="brand" href="#collections">
+            <span className="game">ROB RUN</span>
+            <span className="bar-v" />
+            <span className="site">THE FENCE</span>
+            {snow && <span className="flake" aria-hidden="true">❄</span>}
+          </a>
+        </header>
+      )}
       {!phone && <header className="top panel">
         <a className="brand" href="#scan">
           <span className="game">ROB RUN</span>
