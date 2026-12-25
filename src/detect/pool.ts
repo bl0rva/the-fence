@@ -1,10 +1,13 @@
 // Runs recognition across several Web Workers.
 import type { Candidate, Detection, RGBA, ZoneInfo } from "./detector";
+import { isShipmentsOpen, type ShipmentHit, type ShipmentRead } from "./shipments";
 import { BASE } from "../data";
 
 export interface DetectResult {
   zones: ZoneInfo[];
   detections: Detection[];
+  /** unlocked tiles in the Shipments window, or null when it isn't open */
+  shipments: ShipmentHit[] | null;
   ms: number;
 }
 
@@ -56,12 +59,24 @@ export class DetectorPool {
   async detect(img: RGBA, reset = false): Promise<DetectResult> {
     await this.ready;
     const t0 = performance.now();
+    // The tree's rows of tiles can pass for an inventory, so never look for one while it's open.
+    if (isShipmentsOpen(img)) return { zones: [], detections: [], shipments: await this.readShipments(img), ms: performance.now() - t0 };
     const { zones } = await this.clients[0].ask<{ zones: ZoneInfo[] }>({ type: "zones", img, reset });
-    if (!zones.length) return { zones, detections: [], ms: performance.now() - t0 };
+    if (!zones.length) {
+      // it may still be the tree, in a picture whose colours are off
+      const seen = await this.readShipments(img).catch(() => []);
+      return { zones, detections: [], shipments: seen.length ? seen : null, ms: performance.now() - t0 };
+    }
     const parts = await Promise.all(this.clients.map((c) => c.ask<{ candidates: Candidate[][] }>({ type: "candidates", img, zones })));
     const merged = zones.map((_, zi) => parts.flatMap((p) => p.candidates[zi]));
     const { detections } = await this.clients[0].ask<{ detections: Detection[] }>({ type: "select", img, zones, candidates: merged });
-    return { zones, detections, ms: performance.now() - t0 };
+    return { zones, detections, shipments: null, ms: performance.now() - t0 };
+  }
+
+  private async readShipments(img: RGBA): Promise<ShipmentHit[]> {
+    const base = new URL(BASE, location.href).href;
+    const { read } = await this.clients[0].ask<{ read: ShipmentRead }>({ type: "shipments", base, img });
+    return read.unlocked;
   }
 
   dispose() {

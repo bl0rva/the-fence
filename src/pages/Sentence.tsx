@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { dataUrl, money } from "../data";
-import { useLocal } from "../store";
+import { UNLOCKED_KEY, useLocal } from "../store";
 
 interface Node {
   id: string;
@@ -32,7 +32,7 @@ const pretty = (id: string) => id.replace(/_/g, " ").replace(/\b\w/g, (c) => c.t
 export default function SentencePage() {
   const [d, setD] = useState<Shipments | null>(null);
   const [cat, setCat] = useLocal("fence.sent.cat", "documents");
-  const [unlocked, setUnlocked] = useLocal<string[]>("fence.sent.unlocked", []);
+  const [unlocked, setUnlocked] = useLocal<string[]>(UNLOCKED_KEY, []);
   const [cars, setCars] = useLocal<Record<string, number>>("fence.sent.cars", {});
   const [settlement, setSettlement] = useLocal("fence.sent.settlement", 0);
   const [plot, setPlot] = useLocal("fence.sent.plot", 0);
@@ -89,7 +89,7 @@ export default function SentencePage() {
           </div>
           <div className="charges">
             <h1 className="title">Rap sheet</h1>
-            <p className="sub">Tick what you've unlocked in your Shipments tree and what you own. Every {money(YEAR)} spent adds a year.</p>
+            <p className="sub">Tick what you've unlocked in your Shipments tree and what you own, or open Shipments in game while Scan is running to have unlocks ticked for you. Every {money(YEAR)} spent adds a year.</p>
             <div className="sentence-num">
               <span className="years">{years}</span>
               <span className="of">/ {MAX_YEARS} YEARS</span>
