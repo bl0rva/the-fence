@@ -24,7 +24,6 @@
 .phone-top .brand .game { font-size: 16px; color: var(--muted); }
 .phone-top .brand .site { font-size: 22px; color: var(--lime); }
 .phone-top .bar-v { height: 18px; }
-.phone-top .flake { font-size: 14px; margin-left: -2px; }
 
 /* bottom bar */
 .phone-nav {
