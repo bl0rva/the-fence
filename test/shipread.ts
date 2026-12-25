@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PNG } from "pngjs";
-import { buildTileArt, isShipmentsOpen, newUnlocks, readShipments, type ShipmentNode } from "../src/detect/shipments";
+import { buildTileArt, isShipmentsOpen, newUnlocks, readShipments, stillToCheck, type ShipmentNode } from "../src/detect/shipments";
 import type { RGBA } from "../src/detect/detector";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -43,7 +43,11 @@ function draw(ids: string[], on: Set<string>, tile: number, W: number, H: number
           return (p(ix, iy) * (1 - dx) + p(ix + 1, iy) * dx) * (1 - dy) + (p(ix, iy + 1) * (1 - dx) + p(ix + 1, iy + 1) * dx) * dy;
         });
         if (lit) put(x0 + x, y0 + y, c[0], c[1], c[2]);
-        else { const g = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) * 0.35; put(x0 + x, y0 + y, g, g, g); }
+        else {
+          const icon = Math.max(...c.map((v, k) => Math.abs(v - [153, 151, 147][k]))) > 10;
+          const g = icon ? ((0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) ** 2.2 / 2 + 47 ** 2.2 / 2) ** (1 / 2.2) : 47;
+          put(x0 + x, y0 + y, g, g, g);
+        }
       }
   });
   return { width: W, height: H, data };
@@ -54,7 +58,7 @@ const check = (name: string, ok: boolean, note = "") => { if (!ok) bad++; consol
 
 const sizes = process.env.SIZES?.split(",").map((s) => s.split("x").map(Number));
 for (const [W, H, tile] of sizes ?? [[1920, 1080, 100], [1920, 1080, 67], [1920, 1080, 48], [2560, 1440, 134], [1280, 720, 67], [3840, 2160, 200]]) {
-  let missed: string[] = [], wrong: string[] = [], ms = 0;
+  let missed: string[] = [], wrong: string[] = [], ms = 0, dark = 0, darkAll = 0;
   for (const cat of d.categories) {
     const ids = nodes.filter((n) => n.category === cat.id).map((n) => n.id);
     const on = new Set<string>();
@@ -65,13 +69,17 @@ for (const [W, H, tile] of sizes ?? [[1920, 1080, 100], [1920, 1080, 67], [1920,
     const seen = ids.slice(0, cols * rows);
     const img = draw(seen, on, tile, W, H, ox, oy);
     const t = performance.now();
-    const got = readShipments(img, art).unlocked.map((u) => u.id);
+    const read = readShipments(img, art);
+    const got = read.unlocked.map((u) => u.id);
+    dark += read.locked.length;
+    darkAll += seen.filter((x) => !on.has(x)).length;
+    wrong = wrong.concat(read.locked.filter((x) => on.has(x) || !seen.includes(x)).map((x) => `locked:${x}`));
     ms = Math.max(ms, performance.now() - t);
     const want = seen.filter((x) => on.has(x));
     missed = missed.concat(want.filter((x) => !got.includes(x)));
     wrong = wrong.concat(got.filter((x) => !on.has(x)));
   }
-  check(`drawn tree ${W}x${H}, ${tile} px tiles`, !missed.length && !wrong.length, `slowest ${ms | 0} ms missed=${missed} wrong=${wrong}`);
+  check(`drawn tree ${W}x${H}, ${tile} px tiles`, !missed.length && !wrong.length, `slowest ${ms | 0} ms locked read ${dark}/${darkAll} missed=${missed} wrong=${wrong}`);
 }
 
 // one of three tiles with the same picture is on screen: claim only the first
@@ -81,12 +89,21 @@ for (const [W, H, tile] of sizes ?? [[1920, 1080, 100], [1920, 1080, 67], [1920,
 }
 check("unlocks bring what they need", newUnlocks(nodes, ["fukurou_tensa"], ["car_ecu_2"]).sort().join() === "car_ecu_1,car_ecu_2");
 
+{
+  const cars = nodes.filter((n) => n.category === "cars");
+  const all = cars.map((n) => n.id);
+  check("nothing seen: only the first tiles need checking", stillToCheck(cars, [], []).sort().join() === "fukurou_tensa,longhorn_van,romanov_r8");
+  check("a locked tile settles what follows", stillToCheck(cars, ["fukurou_tensa"], ["longhorn_van", "romanov_r8", "car_ecu_1", "royal_e", "car_engine_cooling_1"]).join() === "car_steering_rack_1");
+  check("all unlocked: nothing left", !stillToCheck(cars, all, []).length);
+}
+
 const dir = process.argv[2];
 if (dir) for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".png"))) {
   const img = png(path.join(dir, f));
   const t = performance.now();
   const r = readShipments(img, art);
   console.log(`\n${f} open=${isShipmentsOpen(img)} ${img.width}x${img.height} ${(performance.now() - t) | 0} ms, ${r.unknown.length} unknown at ${JSON.stringify(r.unknown.map((b) => b.slice(0, 2)))}`);
+  console.log(`  locked: ${r.locked.join(", ")}`);
   for (const u of r.unlocked) console.log(`  ${u.id} ${u.score.toFixed(3)} at ${u.box.slice(0, 2)}`);
 }
 process.exit(bad ? 1 : 0);

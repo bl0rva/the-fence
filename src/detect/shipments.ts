@@ -2,8 +2,9 @@
 //
 // The window is one big map you drag and zoom, so tiles can be any size and anywhere. An
 // unlocked tile is a light grey square with its icon in colour and a white line running in from
-// the branch. Tiles you haven't unlocked are dark, so only the light ones are looked at. Each
-// is compared with the art in shipments/tiles.png, which has the same light background.
+// the branch. A locked one is a dark square: its icon is dimmed and grey, or in full colour once
+// you can buy it. Each is compared with the art in shipments/tiles.png, which has the unlocked
+// tile's background. Locked tiles are read so we can tell you what hasn't been checked yet.
 import type { RGBA } from "./detector";
 
 export interface ShipmentNode {
@@ -21,6 +22,8 @@ export interface ShipmentHit {
 
 export interface ShipmentRead {
   unlocked: ShipmentHit[];
+  /** tiles we're sure are still locked */
+  locked: string[];
   /** light tiles that were found but match nothing we know well enough */
   unknown: Box[];
 }
@@ -29,6 +32,14 @@ export interface TileArt {
   id: string;
   /** every node this one needs, however far back */
   before: Set<string>;
+  small: Float32Array;
+  full: Float32Array;
+  /** how it looks on a dark tile, in grey: dimmed, and at full strength */
+  dim: DarkArt;
+  bright: DarkArt;
+}
+
+interface DarkArt {
   small: Float32Array;
   full: Float32Array;
 }
@@ -99,25 +110,69 @@ export function buildTileArt(nodes: ShipmentNode[], atlas: RGBA, size: number, c
   };
   return nodes.map((n, i) => {
     const x = (i % columns) * size, y = Math.floor(i / columns) * size;
-    return { id: n.id, before: before(n.id), small: sample(atlas, x, y, size, size, SMALL), full: sample(atlas, x, y, size, size, FULL) };
+    const small = sample(atlas, x, y, size, size, SMALL), full = sample(atlas, x, y, size, size, FULL);
+    const onDark = (opacity: number): DarkArt => ({ small: darken(small, opacity), full: darken(full, opacity) });
+    return { id: n.id, before: before(n.id), small, full, dim: onDark(0.5), bright: onDark(1) };
   });
 }
 
-/** Light grey squares on the dark tree, each joined to it by a white line. */
-export function findLightTiles(img: RGBA): Box[] {
+const TILE_LIGHT = [153, 151, 147];
+const TILE_DARK = 47;
+
+/** The icon as it looks on a dark tile, in grey and with that tile's background taken away. */
+function darken(art: Float32Array, opacity: number): Float32Array {
+  const out = new Float32Array(art.length / 3);
+  for (let i = 0; i < out.length; i++) {
+    const r = art[i * 3], g = art[i * 3 + 1], b = art[i * 3 + 2];
+    if (Math.max(Math.abs(r), Math.abs(g), Math.abs(b)) < 8) continue;
+    const icon = lum([r + TILE_LIGHT[0], g + TILE_LIGHT[1], b + TILE_LIGHT[2]], 0);
+    // the game blends in linear light
+    out[i] = (opacity * icon ** 2.2 + (1 - opacity) * TILE_DARK ** 2.2) ** (1 / 2.2) - TILE_DARK;
+  }
+  return out;
+}
+
+const toGrey = (rgb: Float32Array) => Float32Array.from({ length: rgb.length / 3 }, (_, i) => lum(rgb, i * 3));
+
+/** Like similar(), for one-channel tiles, leaving out the corner that holds the tier marks. */
+function similarGrey(a: Float32Array, b: Float32Array, n: number, dx: number, dy: number): number {
+  const m = Math.max(2, Math.round(n * 0.06)), corner = Math.round(n * 0.24);
+  let ab = 0, aa = 0, bb = 0;
+  for (let y = m; y < n - m; y++) {
+    if (y + dy < 0 || y + dy >= n) continue;
+    for (let x = y < corner ? corner : m; x < n - m; x++) {
+      if (x + dx < 0 || x + dx >= n) continue;
+      const p = a[y * n + x], q = b[(y + dy) * n + x + dx];
+      ab += p * q;
+      aa += p * p;
+      bb += q * q;
+    }
+  }
+  return aa > 0 && bb > 0 ? ab / Math.sqrt(aa * bb) : 0;
+}
+
+/**
+ * The tiles on the tree. Unlocked ones are light grey, each joined to the tree by a white line;
+ * locked ones are a little darker than the tree.
+ */
+export function findTiles(img: RGBA, kind: "unlocked" | "locked"): Box[] {
   const { width: w, height: h, data } = img;
+  const locked = kind === "locked";
+  const [from, to] = locked ? [17, 57] : [120, 232];
   const light = new Uint8Array(w * h);
   for (let i = 0, p = 0; i < light.length; i++, p += 4) {
     const r = data[p], g = data[p + 1], b = data[p + 2];
-    if (g > 120 && g < 232 && Math.max(r, g, b) - Math.min(r, g, b) < 26) light[i] = 1;
+    if (g > from && g < to && Math.max(r, g, b) - Math.min(r, g, b) < 26) light[i] = 1;
   }
   // Every tile has a straight top edge: light here, not light just above. A long gun can cover a
   // corner or cut an edge in two, so each piece of edge is measured down whichever side it ends at.
   const tree = (i: number) => {
     const p = i * 4, r = data[p], g = data[p + 1], b = data[p + 2];
-    return g > 45 && g < 118 && Math.max(r, g, b) - Math.min(r, g, b) < 26;
+    return g > (locked ? 57 : 45) && g < 118 && Math.max(r, g, b) - Math.min(r, g, b) < 26;
   };
   const min = Math.max(20, h * 0.03), max = h * 0.3;
+  // a tile you can buy has a thin white outline, so look a little further out for the tree
+  const out = locked ? Math.max(4, Math.round(h / 240)) : 3;
   const found: Box[] = [];
   /** How far a tile reaches down from here: icons may interrupt it, a stretch of tree ends it. */
   const down = (x: number, y: number) => {
@@ -133,7 +188,7 @@ export function findLightTiles(img: RGBA): Box[] {
   const tryBox = (x: number, y: number, size: number) => {
     if (size < min || size > max || x < 1 || x + size >= w || y + size >= h) return;
     if (found.some((f) => x < f[2] && x + size > f[0] && y < f[3] && y + size > f[1])) return;
-    if (isTile(img, light, x, y, size, size)) found.push([x, y, x + size, y + size]);
+    if ((locked ? isLockedTile : isTile)(img, light, x, y, size, size)) found.push([x, y, x + size, y + size]);
   };
   for (let y = 3; y < h - min; y++) {
     const row = y * w, lower = (y + 3) * w;
@@ -146,8 +201,8 @@ export function findLightTiles(img: RGBA): Box[] {
         let x1 = x, x2 = e;
         while (x1 > 4 && x - x1 < 4 && light[lower + x1 - 1]) x1--;
         while (x2 < w - 4 && x2 - e < 4 && light[lower + x2]) x2++;
-        if (tree(lower + x1 - 3)) tryBox(x1, y, down(x1 + 2, y));
-        if (tree(lower + x2 + 2)) {
+        if (tree(lower + x1 - out)) tryBox(x1, y, down(x1 + 2, y));
+        if (tree(lower + x2 - 1 + out)) {
           const size = down(x2 - 3, y);
           tryBox(x2 - size, y, size);
         }
@@ -204,6 +259,22 @@ function isTile(img: RGBA, light: Uint8Array, x: number, y: number, bw: number, 
   return lineAt(y - o) || lineAt(y + bh - 1 + o);
 }
 
+function isLockedTile(img: RGBA, dark: Uint8Array, x: number, y: number, bw: number, bh: number): boolean {
+  const { width: w, height: h, data } = img;
+  const ring = (d: number) => {
+    const px: number[] = [];
+    if (x - d < 0 || y - d < 0 || x + bw + d >= w || y + bh + d >= h) return px;
+    for (let k = -d; k < bw + d; k++) px.push((y - d) * w + x + k, (y + bh - 1 + d) * w + x + k);
+    for (let k = -d; k < bh + d; k++) px.push((y + k) * w + x - d, (y + k) * w + x + bw - 1 + d);
+    return px;
+  };
+  const inner = ring(-Math.max(2, Math.round(bw * 0.05))), outer = ring(Math.max(3, Math.round(bw * 0.07)));
+  if (!outer.length || inner.filter((i) => dark[i]).length < inner.length * 0.75) return false;
+  const middle = (px: number[]) => px.map((i) => lum(data, i * 4)).sort((a, b) => a - b)[px.length >> 1];
+  const tree = middle(outer);
+  return tree - middle(inner) > 8 && outer.filter((i) => Math.abs(lum(data, i * 4) - tree) < 9).length > outer.length * 0.8;
+}
+
 /** The Shipments window covers the whole screen in one flat grey, which the game itself never does. */
 export function isShipmentsOpen(img: RGBA): boolean {
   let grey = 0, all = 0;
@@ -221,7 +292,7 @@ export function isShipmentsOpen(img: RGBA): boolean {
 export function readShipments(img: RGBA, art: TileArt[]): ShipmentRead {
   const tiles: { box: Box; score: number; alike: TileArt[] }[] = [];
   const unknown: ShipmentRead["unknown"] = [];
-  for (const box of findLightTiles(img)) {
+  for (const box of findTiles(img, "unlocked")) {
     const [x1, y1, x2, y2] = box;
     const small = sample(img, x1, y1, x2 - x1, y2 - y1, SMALL);
     const full = sample(img, x1, y1, x2 - x1, y2 - y1, FULL);
@@ -262,7 +333,61 @@ export function readShipments(img: RGBA, art: TileArt[]): ShipmentRead {
     used.add(t.id);
     unlocked.push({ id: t.id, score, box });
   }
-  return { unlocked, unknown };
+  return { unlocked, locked: readLocked(img, art, unlocked), unknown };
+}
+
+/** a locked tile counts when it matches this well, or fairly well with nothing else close */
+const MIN_DARK = 0.85;
+const FAIR_DARK = 0.78;
+const CLEAR_DARK = 0.07;
+
+/** The tiles that are certainly locked. Unclear ones are left out, so they stay on the list to check. */
+function readLocked(img: RGBA, art: TileArt[], unlocked: ShipmentHit[]): string[] {
+  const seen: { top: TileArt; alike: TileArt[] }[] = [];
+  for (const [x1, y1, x2, y2] of findTiles(img, "locked")) {
+    const small = toGrey(sample(img, x1, y1, x2 - x1, y2 - y1, SMALL));
+    const full = toGrey(sample(img, x1, y1, x2 - x1, y2 - y1, FULL));
+    const near = (a: Float32Array, b: Float32Array, n: number, reach: number) => {
+      let best = 0;
+      for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) best = Math.max(best, similarGrey(a, b, n, dx, dy));
+      return best;
+    };
+    const ranked = art
+      .map((t) => ({ t, s: Math.max(near(small, t.dim.small, SMALL, 1), near(small, t.bright.small, SMALL, 1)) }))
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 8)
+      .map(({ t }) => ({ t, s: Math.max(near(full, t.dim.full, FULL, 2), near(full, t.bright.full, FULL, 2)) }))
+      .sort((a, b) => b.s - a.s);
+    const [{ t: top, s }] = ranked;
+    const kin = (t: TileArt) => t === top || t.before.has(top.id) || top.before.has(t.id);
+    const rival = ranked.find((r) => !kin(r.t))?.s ?? 0;
+    if (s < FAIR_DARK || (s < MIN_DARK && s - rival < CLEAR_DARK)) continue;
+    seen.push({ top, alike: ranked.filter((r) => r.s > s - SAME).map((r) => r.t) });
+  }
+  const locked = new Set<string>();
+  const open = new Set(unlocked.map((u) => u.id));
+  for (const { top, alike } of seen) {
+    if (alike.length === 1) {
+      if (!open.has(top.id)) locked.add(top.id);
+      continue;
+    }
+    // Pictures that look alike can only be told apart when every one of them is on screen: the
+    // unlocked ones were already counted from the start, so the rest are the locked ones.
+    const group = new Set(alike);
+    const dark = seen.filter((o) => o.alike.length === alike.length && o.alike.every((t) => group.has(t))).length;
+    const light = alike.filter((t) => open.has(t.id)).length;
+    if (dark + light === alike.length) for (const t of alike) if (!open.has(t.id)) locked.add(t.id);
+  }
+  return [...locked];
+}
+
+/**
+ * What the scan still has to see before we know every unlock was caught. Something locked settles
+ * everything after it too, so only the next step of each branch can be missing.
+ */
+export function stillToCheck(nodes: ShipmentNode[], unlocked: string[], locked: Iterable<string>): string[] {
+  const have = new Set(unlocked), shut = new Set(locked);
+  return nodes.filter((n) => !have.has(n.id) && !shut.has(n.id) && n.requires.every((r) => have.has(r))).map((n) => n.id);
 }
 
 /** Adds unlocks to a list along with everything they need first. Gives back only the new ones. */
