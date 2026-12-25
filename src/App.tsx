@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./app.css";
 import "./phone.css";
 import { loadGameData, money, type GameData } from "./data";
@@ -17,7 +17,9 @@ import SentencePage from "./pages/Sentence";
 import MoveBanner from "./MoveBanner";
 import Snow from "./Snow";
 import { exportProgress, importProgress } from "./backup";
-import { useCrewSync } from "./sync";
+import { useCrewSync, type CrewSync } from "./sync";
+import { useAccount } from "./useAccount";
+import { AccountButton, AccountSheet } from "./AccountSheet";
 import ServersPage from "./pages/Servers";
 import UpdatesPage from "./pages/Updates";
 import { Icon, type IconName } from "./Icons";
@@ -50,7 +52,21 @@ export default function App() {
   const inv = useInventory();
   const [myName] = useLocal("fence.name", "");
   const [myPins, setMyPins] = useLocal<Record<string, MapPin>>("fence.mapPins", {});
-  const sync = useCrewSync(myName, inv.counts, myPins);
+  const crewRef = useRef<CrewSync>(null);
+  const account = useAccount([inv.counts, inv.packed, inv.runs], {
+    remove: async () => crewRef.current?.removeEntry(),
+    republish: () => crewRef.current?.republish(),
+    forget: () => crewRef.current?.forget(),
+  });
+  const sync = useCrewSync(myName, inv.counts, myPins, account.user?.uid, account.behind);
+  useEffect(() => {
+    crewRef.current = sync;
+  });
+  const [signingIn, setSigningIn] = useState(false);
+  const openAccount = () => {
+    account.prepare();
+    setSigningIn(true);
+  };
 
   useEffect(() => {
     loadGameData().then(setData, (e) => setError(String(e)));
@@ -97,7 +113,7 @@ export default function App() {
         </nav>
       </header>}
       <MoveBanner leaveOldCrewEntry={() => sync.removeEntry()} />
-      {data && !phone && <StatsBar data={data} inv={inv} />}
+      {data && !phone && <StatsBar data={data} inv={inv} accountButton={<AccountButton account={account} onOpen={openAccount} />} />}
       <main>
         {error && <p className="error">{error}</p>}
         {!data && !error && <p className="muted pad">Loading…</p>}
@@ -125,12 +141,13 @@ export default function App() {
           {snow ? "Turn snow off" : "Let it snow"}
         </button>
       </footer>
-      {phone && <PhoneNav tab={tab} scanning={scanning} inv={inv} snow={snow} setSnow={setSnow} />}
+      {(signingIn || account.choice) && <AccountSheet account={account} onClose={() => setSigningIn(false)} />}
+      {phone && <PhoneNav tab={tab} scanning={scanning} inv={inv} account={account} openAccount={openAccount} snow={snow} setSnow={setSnow} />}
     </div>
   );
 }
 
-function StatsBar({ data, inv }: { data: GameData; inv: Inventory }) {
+function StatsBar({ data, inv, accountButton }: { data: GameData; inv: Inventory; accountButton: ReactNode }) {
   const [name, setName] = useLocal("fence.name", "");
   const [backupMsg, setBackupMsg] = useState("");
   const [armed, pressWipe] = useArmed(inv.clear);
@@ -175,6 +192,7 @@ function StatsBar({ data, inv }: { data: GameData; inv: Inventory }) {
             </label>
             {backupMsg && <span className="error"> {backupMsg}</span>}
           </small>
+          {accountButton}
         </div>
       </div>
       <div className="cash">
