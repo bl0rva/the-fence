@@ -77,7 +77,6 @@ export default function App() {
             <span className="game">ROB RUN</span>
             <span className="bar-v" />
             <span className="site">THE FENCE</span>
-            {snow && <span className="flake" aria-hidden="true">❄</span>}
           </a>
         </header>
       )}
@@ -86,7 +85,6 @@ export default function App() {
           <span className="game">ROB RUN</span>
           <span className="bar-v" />
           <span className="site">THE FENCE</span>
-          {snow && <span className="flake" aria-hidden="true">❄</span>}
         </a>
         <nav className="tabs">
           {TABS.map((t) => (
