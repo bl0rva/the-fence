@@ -466,6 +466,7 @@ button.ghost { background: var(--panel-2); border: 1px solid var(--line); color:
 /* pop-out mini scanner (Document Picture-in-Picture) */
 .mini-body { margin: 0; background: var(--bg); color: var(--text, #eee); font-family: var(--body, system-ui, sans-serif); }
 .mini { padding: 10px 12px; }
+.mini-body .mini, .mini-body .mini:hover { color: var(--text); }
 .mini-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .mini-head button { padding: 4px 12px; min-height: 0; }
 .mini-state { font-family: var(--head); font-style: italic; font-weight: 800; font-size: 18px; text-transform: uppercase; color: var(--muted); }
@@ -476,6 +477,28 @@ button.ghost { background: var(--panel-2); border: 1px solid var(--line); color:
 .mini-list li { display: flex; align-items: center; gap: 8px; font-size: 13px; background: rgba(10, 10, 8, 0.5); border-radius: 6px; padding: 3px 6px; }
 .mini-list img { width: 26px; height: 26px; object-fit: contain; }
 .mini-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-tabs { display: flex; gap: 6px; margin-top: 8px; }
+.mini-tabs button { padding: 5px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); font-weight: 700; font-size: 13px; }
+.mini-tabs button.on { background: var(--lime); border-color: var(--lime); color: var(--lime-ink); }
+.mini-tabs b { margin-left: 6px; }
+.mini-tabs .mini-sound { margin-left: auto; background: transparent; color: var(--muted); font-weight: 500; }
+.mini-finished { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; margin-top: 8px; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--lime); color: var(--lime-ink); font-size: 13px; text-align: left; }
+.mini-finished strong { font-family: var(--head); font-style: italic; font-size: 18px; line-height: 1.1; }
+.tv-row { --c: var(--basic); margin-bottom: 6px; padding: 8px 10px; border-left: 4px solid var(--c); border-radius: 8px; background: rgba(48, 49, 41, 0.9); }
+.tv-row.purple { --c: var(--purple); } .tv-row.gold { --c: var(--gold); }
+.tv-head { display: flex; justify-content: space-between; gap: 8px; font-family: var(--head); font-weight: 800; font-size: 18px; line-height: 1.1; }
+.tv-head strong { font-style: italic; text-transform: uppercase; }
+.tv-head span { color: var(--c); }
+.tv-icons { display: flex; gap: 6px; margin: 6px 0; }
+.tv-icons span { position: relative; }
+.tv-icons img, .tv-need img { width: 34px; height: 34px; object-fit: contain; }
+.tv-icons small { position: absolute; right: -2px; bottom: 0; font-size: 11px; font-weight: 700; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.tv-row .primary { min-height: 34px; margin: 4px 0 2px; padding: 4px 12px; justify-content: center; font-size: 17px; }
+.tv-ask { display: flex; gap: 6px; } .tv-ask .primary { flex: 1; }
+.tv-need { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.tv-need p { margin: 0; font-size: 13px; line-height: 1.3; } .tv-need span { display: block; color: var(--muted); }
+.tv-done { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 8px 0 0; font-size: 13px; }
+.tv-done button { padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel-2); }
 .key-card { cursor: pointer; }
 .key-card.sel { opacity: 1; outline: 2px solid var(--lime); outline-offset: -2px; }
 .key-big { background: color-mix(in srgb, var(--rar) 16%, #0f0f0c); }
