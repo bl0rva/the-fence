@@ -185,7 +185,8 @@ body:has(.phone .backdrop), body:has(.phone.on-map) { overflow: hidden; }
 /* servers: each table row becomes a card */
 .phone .srv-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
 .phone .srv-stats .region { padding: 10px 12px; align-items: flex-start; }
-.phone .srv-stats .region:nth-child(3), .phone .srv-stats .region > :first-child { display: none; }
+.phone .srv-stats .region:nth-child(3) { grid-column: 1 / -1; }
+.phone .srv-stats .region > :first-child { display: none; }
 .phone strong.big { font-size: 25px; }
 .phone .alert-btn { width: 100%; justify-content: center; min-height: 46px; }
 .phone .srv-head { gap: 0; }
@@ -199,7 +200,7 @@ body:has(.phone .backdrop), body:has(.phone.on-map) { overflow: hidden; }
 .phone .srv-table, .phone .srv-table tbody { display: block; }
 .phone .srv-table thead { display: none; }
 .phone .srv-table tr {
-  display: grid; grid-template: "star name wipe" auto "star meta wipe" auto / 40px minmax(0, 1fr) auto; column-gap: 8px; align-items: center;
+  display: grid; grid-template: "star name name wipe" auto "star age meta wipe" auto / 40px auto minmax(0, 1fr) auto; column-gap: 8px; align-items: center;
   background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 8px 6px; margin-bottom: 8px;
 }
 .phone .srv-table tr.pinned { border-color: var(--lime); }
@@ -208,9 +209,11 @@ body:has(.phone .backdrop), body:has(.phone.on-map) { overflow: hidden; }
 .phone .srv-table td:nth-child(1) { grid-area: star; }
 .phone .srv-table td:nth-child(3) { grid-area: name; font-size: 16px; font-weight: 700; }
 .phone .srv-table td:nth-child(4) { grid-area: meta; color: var(--muted); font-size: 13px; }
+.phone .srv-table td:nth-child(5) { grid-area: age; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.phone .srv-table td.age-new { color: var(--lime); }
 .phone .srv-table td:nth-child(6) { grid-area: wipe; text-align: right; font: 700 20px/1.15 var(--head); }
 .phone .srv-table td:nth-child(6)::before { content: "Wipe in"; display: block; font: 500 12.5px "Barlow", sans-serif; color: var(--muted); }
-.phone .srv-table td:nth-child(2), .phone .srv-table td:nth-child(5), .phone .srv-table td:nth-child(7) { display: none; }
+.phone .srv-table td:nth-child(2), .phone .srv-table td:nth-child(7) { display: none; }
 .phone .star { width: 40px; height: 44px; font-size: 25px; padding: 0; }
 
 /* crew, sentence, updates */
