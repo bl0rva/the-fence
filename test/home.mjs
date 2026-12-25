@@ -40,6 +40,7 @@ for (const [where, viewport] of [["desktop", { width: 1440, height: 900 }], ["ph
     });
     await p.evaluateOnNewDocument((id) => {
       localStorage.setItem("fence.snow", "false");
+      localStorage.setItem("fence.tour", "true"); // not this test
       localStorage.setItem("fence.pinnedServer", JSON.stringify(id));
     }, pinned);
     await p.goto("http://localhost:4173/");

@@ -14,6 +14,8 @@ An unofficial fan-made companion site for **ROB RUN** by Kefir. Free, no ads, ma
 - **Servers**: live NA Veterans server list with wipe countdowns, new-server alerts and a pin for your server.
 - **Updates**: ROB RUN patch notes and news from Steam.
 
+The first time someone opens Home with nothing saved, a short tour offers to show them around. "Take the tour" (page footer, or More on a phone) starts it again.
+
 Progress is saved in your own browser (localStorage), and screenshots never leave it. If you join a crew, your name, item counts and map pins are shared with that crew through Firebase. thefence.vip counts visits with Cloudflare Web Analytics, which uses no cookies.
 
 ## Running it locally

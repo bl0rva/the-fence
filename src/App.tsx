@@ -18,6 +18,7 @@ import type { MapPin } from "./sync";
 import SentencePage from "./pages/Sentence";
 import MoveBanner from "./MoveBanner";
 import Snow from "./Snow";
+import Tour, { useTour } from "./Tour";
 import { exportProgress, importProgress } from "./backup";
 import { useCrewSync } from "./sync";
 import ServersPage from "./pages/Servers";
@@ -65,6 +66,8 @@ export default function App() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, [phone]);
+
+  const tour = useTour(tab);
 
   // The item recognizer is a big load, so a phone only starts it once the Scan tab is opened.
   const [scanOpened, setScanOpened] = useState(false);
@@ -127,8 +130,13 @@ export default function App() {
         <button className="link-btn" onClick={() => setSnow(!snow)}>
           {snow ? "Turn snow off" : "Let it snow"}
         </button>
+        {" · "}
+        <button className="link-btn" onClick={tour.start}>
+          Take the tour
+        </button>
       </footer>
-      {phone && <PhoneNav tab={tab} scanning={scanning} inv={inv} snow={snow} setSnow={setSnow} />}
+      {phone && <PhoneNav tab={tab} scanning={scanning} inv={inv} snow={snow} setSnow={setSnow} startTour={tour.start} />}
+      {tour.showing && <Tour tab={tab} phone={phone} start={tour.start} end={tour.end} />}
     </div>
   );
 }

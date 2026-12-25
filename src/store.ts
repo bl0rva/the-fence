@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** State kept in this browser's localStorage under one key. Hooks sharing a key stay in step. */
 export function useLocal<T>(key: string, initial: T): [T, (v: T | ((old: T) => T)) => void] {
@@ -10,27 +10,42 @@ export function useLocal<T>(key: string, initial: T): [T, (v: T | ((old: T) => T
       return initial;
     }
   };
-  const [value, setValue] = useState<T>(read);
+  // Only values set here get saved. Saving one that came from another hook, or taking in our own
+  // announcement, could undo something newer, like the next letter typed.
+  const [state, setState] = useState(() => ({ value: read(), mine: true }));
+  const announcing = useRef(false);
+  const setValue = useCallback(
+    (v: T | ((old: T) => T)) =>
+      setState((old) => {
+        const value = typeof v === "function" ? (v as (old: T) => T)(old.value) : v;
+        return Object.is(value, old.value) ? old : { value, mine: true };
+      }),
+    [],
+  );
   useEffect(() => {
+    if (!state.mine) return;
     try {
-      const next = JSON.stringify(value);
+      const next = JSON.stringify(state.value);
       if (localStorage.getItem(key) !== next) {
         localStorage.setItem(key, next);
+        announcing.current = true;
         window.dispatchEvent(new CustomEvent("fence-local", { detail: key }));
       }
     } catch {
       /* storage unavailable */
+    } finally {
+      announcing.current = false;
     }
-  }, [key, value]);
+  }, [key, state]);
   useEffect(() => {
     const onChange = (e: Event) => {
-      if ((e as CustomEvent).detail === key) setValue(read());
+      if ((e as CustomEvent).detail === key && !announcing.current) setState({ value: read(), mine: false });
     };
     window.addEventListener("fence-local", onChange);
     return () => window.removeEventListener("fence-local", onChange);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
-  return [value, setValue];
+  return [state.value, setValue];
 }
 
 export function countdown(ms: number): string {
