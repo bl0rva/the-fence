@@ -13,11 +13,13 @@ import {
   type Template,
   type ZoneInfo,
 } from "./detector";
+import { buildTileArt, readShipments, type TileArt } from "./shipments";
 import type { DigitTemplates } from "./stack";
 
 let items: Template[] = [];
 let distractors: Template[] = [];
 let digits: DigitTemplates = [];
+let tileArt: Promise<TileArt[]> | null = null;
 const grid = new GridFinder();
 
 async function loadIcon(url: string): Promise<RGBA> {
@@ -30,9 +32,15 @@ async function loadIcon(url: string): Promise<RGBA> {
   return { width: d.width, height: d.height, data: d.data };
 }
 
+async function loadTileArt(base: string): Promise<TileArt[]> {
+  const d = await (await fetch(`${base}data/shipments.json`)).json();
+  return buildTileArt(d.nodes, await loadIcon(`${base}data/${d.atlas.file}`), d.atlas.size, d.atlas.columns);
+}
+
 type Msg =
   | { type: "init"; base: string; items: string[]; distractors: string[]; digits?: boolean }
   | { type: "zones"; img: RGBA; reset?: boolean }
+  | { type: "shipments"; base: string; img: RGBA }
   | { type: "candidates"; img: RGBA; zones: ZoneInfo[] }
   | { type: "select"; img: RGBA; zones: ZoneInfo[]; candidates: Candidate[][] };
 
@@ -48,6 +56,13 @@ self.onmessage = async (e: MessageEvent<Msg & { id: number }>) => {
     } else if (m.type === "zones") {
       if (m.reset) grid.last = null;
       self.postMessage({ id: m.id, zones: findZones(m.img, grid) });
+    } else if (m.type === "shipments") {
+      tileArt ??= loadTileArt(m.base);
+      const art = await tileArt.catch((err) => {
+        tileArt = null; // try again on the next scan
+        throw err;
+      });
+      self.postMessage({ id: m.id, read: readShipments(m.img, art) });
     } else if (m.type === "candidates") {
       self.postMessage({ id: m.id, candidates: m.zones.map((z) => regionCandidates(m.img, z, items)) });
     } else if (m.type === "select") {

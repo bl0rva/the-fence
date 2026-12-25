@@ -10,7 +10,7 @@ An unofficial fan-made companion site for **ROB RUN** by Kefir. Free, no ads, ma
 - **Scan**: upload, paste or share your game window. Collection items in your bag, storage or car trunk get framed in their tier's colour and can be marked as found. Detection runs entirely in your browser.
 - **Collections**: every Basic, Purple and Gold set, with where to find each item. Mark finished sets as packed, keep a running count of packed cargo and its value, and clear it when you sell.
 - **Crew**: swap share codes with friends to see who holds what and which trades finish a set.
-- **Sentence**: works out your prison sentence from what you've unlocked and own.
+- **Sentence**: works out your prison sentence from what you've unlocked and own. Open the Shipments window in game while Scan is running and your unlocks get ticked for you.
 - **Servers**: live NA Veterans server list with wipe countdowns, new-server alerts and a pin for your server.
 - **Updates**: ROB RUN patch notes and news from Steam.
 

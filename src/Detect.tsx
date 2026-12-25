@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { TIERS, iconUrl, money, progressOf, setNickname, type GameData, type Tier } from "./data";
+import { TIERS, dataUrl, iconUrl, money, progressOf, setNickname, type GameData, type Tier } from "./data";
 import type { Inventory } from "./inventory";
 import { DetectorPool, type DetectResult } from "./detect/pool";
 import type { RGBA } from "./detect/detector";
-import { useLocal } from "./store";
+import { newUnlocks, type ShipmentNode } from "./detect/shipments";
+import { UNLOCKED_KEY, useLocal } from "./store";
 import { usePhone } from "./usePhone";
 
 const TIER_COLOR: Record<Tier, string> = { basic: "#6fd3a0", purple: "#b98cff", gold: "#f3c35b" };
 const KEY_COLOR = "#5fd0ff";
+const SHIPMENT_COLOR = "#c6f135";
 const RATES = [
   { label: "Eco (every 2 s)", ms: 2000 },
   { label: "1 per second", ms: 1000 },
@@ -17,6 +19,11 @@ const RATES = [
 
 // phone browsers have no screen sharing
 const canShare = !!navigator.mediaDevices?.getDisplayMedia;
+
+interface ShipmentData {
+  nodes: (ShipmentNode & { name: string })[];
+  atlas: { file: string; columns: number };
+}
 
 let pool: Promise<DetectorPool> | null = null;
 
@@ -132,6 +139,25 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
   const noteAdded = (list: { id: string; n: number }[]) => {
     if (list.length) setAdded((a) => [...list.map((x) => ({ ...x, at: Date.now() })), ...a].slice(0, 8));
   };
+  // the Shipments tree: what the scan has ticked off on the Sentence tab
+  const [ships, setShips] = useState<ShipmentData | null>(null);
+  const [unlocked, setUnlocked] = useLocal<string[]>(UNLOCKED_KEY, []);
+  const [freshUnlocks, setFreshUnlocks] = useState<string[]>([]);
+  const shipsRef = useRef(ships);
+  shipsRef.current = ships;
+  const unlockedRef = useRef(unlocked);
+  unlockedRef.current = unlocked;
+  useEffect(() => {
+    fetch(dataUrl("shipments.json")).then((r) => r.json()).then(setShips).catch(() => {});
+  }, []);
+  const markUnlocked = (found: string[]) => {
+    if (!shipsRef.current) return;
+    const fresh = newUnlocks(shipsRef.current.nodes, unlockedRef.current, found);
+    if (!fresh.length) return;
+    unlockedRef.current = [...unlockedRef.current, ...fresh];
+    setUnlocked(unlockedRef.current);
+    setFreshUnlocks((old) => [...fresh, ...old.filter((id) => !fresh.includes(id))]);
+  };
   const [pip, setPip] = useState<Window | null>(null);
   const markFound = (c: Record<string, number>) => {
     const t = invRef.current;
@@ -175,12 +201,15 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
           bumpRef.current = [...keep.filter((k) => !bumps.some((b) => b.id === k.id)), ...bumps];
           noteAdded(bumps.map((b) => ({ id: b.id, n: b.to })));
         } else markFound(c);
+        if (r.shipments?.length) markUnlocked(r.shipments.map((s) => s.id));
         setMarked(true);
       }
       setStatus(
         r.zones.length
           ? `Checked in ${(r.ms / 1000).toFixed(1)} s · ${r.zones.map((z) => z.label).join(" + ")} found`
-          : "No inventory found. Open your bag, a storage or the car trunk in game, then try again.",
+          : r.shipments
+            ? `Checked in ${(r.ms / 1000).toFixed(1)} s · Shipments window: ${r.shipments.length} unlocked here. Drag the tree around to show the rest.`
+            : "No inventory found. Open your bag, a storage, the car trunk or the Shipments window in game, then try again.",
       );
     } catch (e) {
       setStatus(`Something went wrong: ${e}`);
@@ -236,6 +265,9 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
         ctx.fillText(label, d.box[0] - pad + lw * 2, d.box[1] - pad + fs - lw * 0.5);
       }
     }
+    ctx.strokeStyle = SHIPMENT_COLOR;
+    ctx.lineWidth = lw * 1.5;
+    for (const s of result.shipments ?? []) ctx.strokeRect(s.box[0] - lw, s.box[1] - lw, s.box[2] - s.box[0] + lw * 2, s.box[3] - s.box[1] + lw * 2);
   }, [shot, result, data]);
 
   // live capture loop
@@ -299,6 +331,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
     streamRef.current = null;
     videoRef.current = null;
     setLive(false);
+    setFreshUnlocks([]);
     bumpRef.current = [];
   }
 
@@ -321,6 +354,25 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
       .sort((a, b) => b.p.ratio - a.p.ratio);
   }, [counts, data, inv]);
 
+  const shipIds = result?.shipments?.map((s) => s.id) ?? [];
+  const atShipments = !!result?.shipments;
+  const shipTile = (id: string, size: number) => {
+    const i = ships!.nodes.findIndex((n) => n.id === id), { file, columns } = ships!.atlas;
+    return (
+      <span
+        className="ship-ico"
+        style={{
+          width: size,
+          height: size,
+          backgroundImage: `url(${new URL(dataUrl(file), location.href).href})`,
+          backgroundSize: `${columns * size}px auto`,
+          backgroundPosition: `-${(i % columns) * size}px -${Math.floor(i / columns) * size}px`,
+        }}
+      />
+    );
+  };
+  const shipName = (id: string) => ships?.nodes.find((n) => n.id === id)?.name ?? id;
+
   const mini = pip
     ? createPortal(
         <div className="mini">
@@ -334,8 +386,23 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
           </div>
           {result && live && (
             <p className="mini-line">
-              {result.zones.length ? result.zones.map((z) => z.label).join(" + ") : "No inventory open"} · {itemsFound} items · {keysFound} keys
+              {atShipments
+                ? `Shipments · ${unlocked.length} of ${ships?.nodes.length ?? "?"} ticked. Drag the tree to show the rest.`
+                : `${result.zones.length ? result.zones.map((z) => z.label).join(" + ") : "No inventory open"} · ${itemsFound} items · ${keysFound} keys`}
             </p>
+          )}
+          {ships && freshUnlocks.length > 0 && (
+            <>
+              <h4>Shipments ticked: {freshUnlocks.length}</h4>
+              <ul className="mini-list">
+                {freshUnlocks.slice(0, 6).map((id) => (
+                  <li key={id}>
+                    {shipTile(id, 26)}
+                    <span>{shipName(id)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           <h4>Just added</h4>
           {added.length === 0 && <p className="muted mini-line">Nothing yet. Open your bag or a storage in game.</p>}
@@ -428,7 +495,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
           }}
         >
           <strong>{phone ? "Pick a ROB RUN screenshot from your photos" : "Drop a ROB RUN screenshot here, or paste one with Ctrl+V"}</strong>
-          <span>Open your bag, a storage or the car trunk in game first. Collection items get framed in their tier's colour, keys in blue.</span>
+          <span>Open your bag, a storage or the car trunk in game first. Collection items get framed in their tier's colour, keys in blue. The Shipments window works too: your unlocks get ticked on the Sentence tab.</span>
         </div>
       )}
 
@@ -437,6 +504,40 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
           <div className="shot">
             <canvas ref={viewRef} />
           </div>
+          {atShipments && ships ? (
+          <aside className="side">
+            <div className="stats">
+              <div className="stat">
+                <span className="stat-value" style={{ color: SHIPMENT_COLOR }}>{shipIds.length}</span>
+                <span className="stat-label">Unlocked in this view</span>
+              </div>
+              <div className="stat">
+                <span className="stat-value">{unlocked.length}</span>
+                <span className="stat-label">Ticked of {ships.nodes.length}</span>
+              </div>
+            </div>
+            <button
+              className="primary wide"
+              disabled={marked || !shipIds.length}
+              onClick={() => {
+                markUnlocked(shipIds);
+                setMarked(true);
+              }}
+            >
+              {marked ? "Ticked on your Sentence tab ✓" : "Tick these on my Sentence tab"}
+            </button>
+            <h3>Unlocked shipments seen here</h3>
+            <ul className="ship-list">
+              {shipIds.map((id) => (
+                <li key={id}>
+                  {shipTile(id, 36)}
+                  <span>{shipName(id)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="hint">Some upgrades share one picture, so show the whole branch at once to count them all. Wrong tick? Click it on the Sentence tab.</p>
+          </aside>
+          ) : (
           <aside className="side">
             <div className="stats">
               <div className="stat">
@@ -505,6 +606,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
             </ul>
             <p className="hint">Bright icons: found here or already in your tracker. Faded icons: still missing.</p>
           </aside>
+          )}
         </div>
       )}
     </>

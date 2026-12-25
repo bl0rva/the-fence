@@ -33,6 +33,9 @@ export function useLocal<T>(key: string, initial: T): [T, (v: T | ((old: T) => T
   return [value, setValue];
 }
 
+/** The ids of your unlocked shipments: the Sentence tab shows them, the scan adds to them. */
+export const UNLOCKED_KEY = "fence.sent.unlocked";
+
 export function countdown(ms: number): string {
   if (ms <= 0) return "now";
   const s = Math.floor(ms / 1000);
