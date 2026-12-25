@@ -3,6 +3,7 @@ import { dataUrl } from "../data";
 import { Icon } from "../Icons";
 import { onOldSite } from "../move";
 import { countdown, useLocal, useNow } from "../store";
+import { usePhone } from "../usePhone";
 
 const HOUR = 3_600_000;
 const WIPE = 168 * HOUR;
@@ -75,6 +76,9 @@ function age(ms: number) {
   return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h ${m}m`;
 }
 
+/** The same for the phone's server cards: "12m old". */
+const ageOld = (ms: number) => `${ms < HOUR ? `${Math.max(0, Math.floor(ms / 60_000))}m` : age(ms)} old`;
+
 /** Next wipe after now: every 168 h from the server's opening. */
 const wipeAt = (s: Server, now: number) => s.startTs + Math.max(1, Math.ceil((now - s.startTs) / WIPE)) * WIPE;
 
@@ -89,6 +93,7 @@ function nextOpening(feed: Feed | null, now: number) {
 
 export default function ServersPage() {
   const now = useNow(1000);
+  const phone = usePhone();
   const [feed, setFeed] = useState<Feed | null>(null);
   const [error, setError] = useState("");
   const [pinned, setPinned] = useLocal<number | null>("fence.pinnedServer", null);
@@ -289,7 +294,7 @@ export default function ServersPage() {
                         {POP[s.occupancy]}
                       </span>
                     </td>
-                    <td className="mono">{age(now - s.startTs)}</td>
+                    <td className={isNew(s) ? "mono age-new" : "mono"}>{phone ? ageOld(now - s.startTs) : age(now - s.startTs)}</td>
                     <td className={left < 24 * HOUR ? "mono soon" : "mono"}>{countdown(left)}</td>
                     <td>{fmt(s.startTs)}</td>
                   </tr>
