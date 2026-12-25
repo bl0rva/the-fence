@@ -1,0 +1,45 @@
+/* Home: the wipe countdown over the map, then the latest updates. */
+.home { display: grid; gap: 12px; }
+.home-wipe {
+  display: block; padding: 34px 32px 22px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-decoration: none;
+  background: linear-gradient(90deg, rgba(20, 21, 17, 0.94) 20%, rgba(20, 21, 17, 0.62)), var(--map) 60% 42% / 150% #1b1c17;
+}
+.home-server, .home-when { display: block; font-size: 17px; }
+.home-clock { display: flex; gap: 0.22em; margin: 2px 0 4px; font: italic 800 124px/1 var(--head); color: var(--lime); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.home-clock i { font-size: 0.58em; margin-left: 1px; }
+.home-wipe.soon .home-clock { color: var(--red); }
+.home-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 26px; }
+.home-week > span { font-size: 13px; color: #c4c2b4; }
+.home-week .now { color: var(--lime); font-weight: 700; }
+.home-week i { display: block; height: 12px; margin-bottom: 6px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.2); }
+.home-week b { display: block; height: 100%; background: var(--lime); }
+.home-ask h1 { margin: 0 0 8px; font: italic 800 46px/1 var(--head); text-transform: uppercase; text-wrap: balance; }
+.home-ask p { margin: 0 0 20px; font-size: 17px; }
+.home-ask p:only-child { margin: 0; }
+.home-ask .primary { min-height: 50px; padding: 0 22px; font-size: 20px; text-decoration: none; }
+
+.home-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+.home-head .h2 { margin: 0; }
+.home-head a { padding: 8px 0; font-size: 14px; font-weight: 600; text-decoration: none; }
+.home-posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px; }
+.home-posts > a { display: block; color: inherit; text-decoration: none; }
+.home-posts small { margin-left: auto; color: var(--muted); font-size: 13px; }
+.home-posts p { margin: 7px 0 0; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.home-posts b { color: var(--text); margin-right: 4px; }
+.home-posts > a:first-child p, .home-posts > a:hover p { color: var(--text); }
+
+.phone .home { gap: 22px; }
+.phone .home-wipe {
+  margin: -12px calc(-16px - env(safe-area-inset-right)) 0 calc(-16px - env(safe-area-inset-left));
+  padding: 26px calc(16px + env(safe-area-inset-right)) 18px calc(16px + env(safe-area-inset-left));
+  border-width: 0 0 1px; border-radius: 0;
+  background: linear-gradient(180deg, rgba(20, 21, 17, 0.72), rgba(20, 21, 17, 0.93)), var(--map) 48% 40% / auto 210% #1b1c17;
+}
+.phone .home-clock { font-size: min(74px, 19vw); }
+.phone .home-ask h1 { font-size: 36px; }
+.phone .home-updates { background: none; border: 0; box-shadow: none; padding: 0; }
+.phone .home-posts { display: block; }
+.phone .home-posts > a { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.phone .home-posts > a:last-child { border: 0; }
+.phone .home-posts p { -webkit-line-clamp: 3; }
+.phone .phone-nav span { width: min(50px, 14vw); }
