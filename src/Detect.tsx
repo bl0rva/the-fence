@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { TIERS, iconUrl, money, progressOf, setNickname, type GameData, type Tier } from "./data";
+import { TIERS, iconUrl, money, progressOf, setNickname, type Collection, type GameData, type Tier } from "./data";
 import type { Inventory } from "./inventory";
-import { DetectorPool, type DetectResult } from "./detect/pool";
+import { DetectorPool, type DetectResult, type TableHit } from "./detect/pool";
 import type { RGBA } from "./detect/detector";
 import { useLocal } from "./store";
 import { usePhone } from "./usePhone";
-import TableView from "./TableView";
+import TableView, { readySets } from "./TableView";
+import { useTable } from "./tableTrack";
+import { readTable } from "./detect/table";
 import { playChime, unlockChime } from "./chime";
 
 const TIER_COLOR: Record<Tier, string> = { basic: "#6fd3a0", purple: "#b98cff", gold: "#f3c35b" };
@@ -140,11 +142,23 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
   // when a set was last packed: a frame grabbed before that still shows its items
   const packedAt = useRef(0);
 
-  // tell you when the scan finishes a set
+  // the sets on your collection table, read when its screen is open
+  const { table, see, pick, markPacked } = useTable(data, inv);
+  const [atTable, setAtTable] = useState(false);
+  const atTableRef = useRef(false);
+  const [lastPacked, setLastPacked] = useState<Collection | null>(null);
+  const packSet = (c: Collection) => {
+    packedAt.current = performance.now();
+    bumpRef.current = [];
+    invRef.current.pack(c.id, c.items);
+    setLastPacked(c);
+  };
+
+  // tell you when a set on the table can be packed
   const [finished, setFinished] = useState<number | null>(null);
   const complete = useMemo(
-    () => data.catalog.collections.filter((c) => progressOf(c, inv.count).complete).map((c) => c.id),
-    [data, inv.count],
+    () => readySets(table, data, inv),
+    [table, data, inv],
   );
   const completeRef = useRef(complete);
   const undoing = useRef(false);
@@ -164,12 +178,28 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
     for (const [id, n] of Object.entries(c)) if (t.count(id) < n) t.set(id, n);
   };
 
+  function onTable(hit: TableHit | null) {
+    if (!!hit !== atTableRef.current) {
+      atTableRef.current = !!hit;
+      setAtTable(!!hit);
+      if (hit) setMiniView("table");
+    }
+    const read = hit && readTable(hit.zone, hit.cells, data.catalog.collections);
+    if (!read) return;
+    const packed = see(read);
+    if (packed) packSet(packed);
+    if (!autoRef.current) return;
+    // items already placed on the table are yours, even if the scan never saw them
+    for (const i of data.catalog.collections[read.set].items)
+      if (read.placed.includes(i.id) && invRef.current.count(i.id) < i.quantity) invRef.current.set(i.id, i.quantity);
+  }
+
   async function run(source: CanvasImageSource, w: number, h: number, reset: boolean, fromLive = false) {
     const grabbedAt = performance.now();
     const { img, canvas } = frameOf(source, w, h);
     setBusy(true);
     try {
-      const r = await (await getPool(data)).detect(img, reset);
+      const r = await (await getPool(data)).detect(img, reset, fromLive ? onTable : undefined);
       setShot(canvas);
       setResult(r);
       setMarked(false);
@@ -327,6 +357,8 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
     streamRef.current = null;
     videoRef.current = null;
     setLive(false);
+    atTableRef.current = false;
+    setAtTable(false);
     bumpRef.current = [];
   }
 
@@ -353,7 +385,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
     ? createPortal(
         <div className="mini">
           <div className="mini-head">
-            <span className={live ? "mini-state on" : "mini-state"}>{live ? (busy ? "● Scanning" : "● Live") : "○ Not sharing"}</span>
+            <span className={live ? "mini-state on" : "mini-state"}>{live ? (atTable ? "● At the table" : busy ? "● Scanning" : "● Live") : "○ Not sharing"}</span>
             {live ? (
               <button className="danger" onClick={stopShare}>Stop</button>
             ) : (
@@ -370,7 +402,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
             <button
               className="mini-sound"
               aria-pressed={chime}
-              title="Play a sound when a set is finished"
+              title="Play a sound when a set on your table is ready to pack"
               onClick={() => {
                 unlockChime();
                 setChime(!chime);
@@ -383,21 +415,25 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
             <TableView
               data={data}
               inv={inv}
+              table={table}
+              lastPacked={lastPacked}
+              onPick={pick}
               onPack={(c) => {
-                packedAt.current = performance.now();
-                bumpRef.current = [];
-                inv.pack(c.id, c.items);
+                packSet(c);
+                markPacked(c.id, true);
               }}
               onUndo={() => {
                 undoing.current = true;
                 inv.unpackLast((id) => data.catalog.collections[id].items);
+                if (lastPacked) markPacked(lastPacked.id, false);
+                setLastPacked(null);
               }}
             />
           ) : (
           <>
           {finished != null && (
             <button className="mini-finished" onClick={() => { setMiniView("table"); setFinished(null); }}>
-              <strong>{setNickname(finished)} is complete</strong>
+              <strong>{setNickname(finished)} is ready to pack</strong>
               <span>See it in Table</span>
             </button>
           )}
