@@ -1,41 +1,12 @@
 import { useEffect, useState } from "react";
-import { dataUrl } from "../data";
-import { onOldSite } from "../move";
 import { useLocal } from "../store";
 import { Icon } from "../Icons";
-
-interface Post {
-  title: string;
-  date: number; // unix seconds
-  url: string;
-  summary: string;
-  tags: string[];
-}
-interface Feed {
-  fetched: string;
-  source: string;
-  posts: Post[];
-}
+import { loadUpdates, type UpdateFeed } from "../updates";
 
 const TAGS = ["Patch", "Hotfix", "Event", "Servers", "Launch", "News"];
 
-/** Live on thefence.vip (functions/api/updates.js); otherwise the copy saved with the site. */
-async function loadUpdates(): Promise<Feed> {
-  if (!onOldSite) {
-    try {
-      const res = await fetch("/api/updates");
-      if (res.ok) return await res.json();
-    } catch {
-      /* use the saved copy */
-    }
-  }
-  const res = await fetch(dataUrl("updates.json"));
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
-}
-
 export default function UpdatesPage() {
-  const [feed, setFeed] = useState<Feed | null>(null);
+  const [feed, setFeed] = useState<UpdateFeed | null>(null);
   const [failed, setFailed] = useState(false);
   const [tag, setTag] = useLocal("fence.upd.tag", "All");
   useEffect(() => {
