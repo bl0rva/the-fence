@@ -29,7 +29,7 @@ export async function moveLink() {
   return NEW_SITE + HASH + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-const hasProgress = () =>
+export const hasProgress = () =>
   ["robrun.inventory.v1", "fence.packed", "fence.keyRuns", "fence.mapPins", "fence.liveCrew", "fence.name"].some(
     (k) => !["{}", "[]", '""', "null", null].includes(localStorage.getItem(k)),
   );

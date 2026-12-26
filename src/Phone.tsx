@@ -23,13 +23,13 @@ const MORE: { id: string; label: string; icon: IconName; note: string }[] = [
 ];
 
 /** The bar along the bottom of the phone layout, and the More sheet it opens. */
-export function PhoneNav({ tab, scanning, inv, account, openAccount, snow, setSnow }: { tab: string; scanning: boolean; inv: Inventory; account: Account; openAccount: () => void; snow: boolean; setSnow: (v: boolean) => void }) {
+export function PhoneNav({ tab, scanning, inv, account, openAccount, snow, setSnow, startTour }: { tab: string; scanning: boolean; inv: Inventory; account: Account; openAccount: () => void; snow: boolean; setSnow: (v: boolean) => void; startTour: () => void }) {
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [tab]);
   const inMore = MORE.some((m) => m.id === tab);
   return (
     <>
-      {open && <MoreSheet tab={tab} inv={inv} account={account} openAccount={openAccount} snow={snow} setSnow={setSnow} onClose={() => setOpen(false)} />}
+      {open && <MoreSheet tab={tab} inv={inv} account={account} openAccount={openAccount} snow={snow} setSnow={setSnow} startTour={startTour} onClose={() => setOpen(false)} />}
       <nav className="phone-nav" aria-label="Main">
         {MAIN.map((t) => (
           <a key={t.id} href={`#${t.id}`} className={!open && tab === t.id ? "on" : ""} aria-current={tab === t.id ? "page" : undefined} onClick={() => setOpen(false)}>
@@ -51,7 +51,7 @@ export function PhoneNav({ tab, scanning, inv, account, openAccount, snow, setSn
   );
 }
 
-function MoreSheet({ tab, inv, account, openAccount, snow, setSnow, onClose }: { tab: string; inv: Inventory; account: Account; openAccount: () => void; snow: boolean; setSnow: (v: boolean) => void; onClose: () => void }) {
+function MoreSheet({ tab, inv, account, openAccount, snow, setSnow, startTour, onClose }: { tab: string; inv: Inventory; account: Account; openAccount: () => void; snow: boolean; setSnow: (v: boolean) => void; startTour: () => void; onClose: () => void }) {
   const [name, setName] = useLocal("fence.name", "");
   const [msg, setMsg] = useState("");
   const [wipeArmed, pressWipe] = useArmed(inv.clear);
@@ -103,6 +103,15 @@ function MoreSheet({ tab, inv, account, openAccount, snow, setSnow, onClose }: {
             }}
           />
         </label>
+        <button
+          className="more-row"
+          onClick={() => {
+            onClose();
+            startTour();
+          }}
+        >
+          <Icon name="flag" size={22} /> Take the tour <small>a quick look around</small>
+        </button>
         <button className="more-row" onClick={() => setSnow(!snow)}>
           <span className="more-flake" aria-hidden="true">
             ❄
