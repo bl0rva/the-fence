@@ -14,7 +14,7 @@ An unofficial fan-made companion site for **ROB RUN** by Kefir. Free, no ads, ma
 - **Servers**: live NA Veterans server list with wipe countdowns, new-server alerts and a pin for your server.
 - **Updates**: ROB RUN patch notes and news from Steam.
 
-Progress is saved in your own browser (localStorage), and screenshots never leave it. If you join a crew, your name, item counts and map pins are shared with that crew through Firebase. thefence.vip counts visits with Cloudflare Web Analytics, which uses no cookies.
+Progress is saved in your own browser (localStorage), and screenshots never leave it. If you sign in, your progress is also saved to your account (Firebase, readable only by you) so it stays the same on every device you sign in on. If you join a crew, your name, item counts and map pins are shared with that crew through Firebase. thefence.vip counts visits with Cloudflare Web Analytics, which uses no cookies.
 
 ## Running it locally
 
@@ -25,6 +25,15 @@ npm run build      # production build in dist/
 ```
 
 `scripts/fetch-servers.mjs` and `scripts/fetch-updates.mjs` refresh `public/data/servers.json` and `public/data/updates.json`.
+
+## Accounts and sync
+
+Signing in is optional. It uses Firebase Authentication (Google, or email and password) and keeps one Firestore document per account.
+
+- `src/cloud.ts` splits progress into small entries with the time each one changed. The newest change to an entry wins, on any device.
+- `src/useAccount.ts` signs in, follows the account live, and groups changes so a burst of taps is one save.
+- `firestore.rules` holds the security rules. They aren't deployed automatically: paste them in the Firebase console under **Firestore Database → Rules** when they change.
+- To test against the local Firebase emulators, build with `VITE_FIREBASE_EMULATOR=1`.
 
 ## Deploying
 
