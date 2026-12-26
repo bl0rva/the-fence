@@ -266,3 +266,8 @@ body:has(.phone .backdrop), body:has(.phone.on-map) { overflow: hidden; }
   .phone .key-place { font-size: 16px; }
   .phone .key-card .run-btn { font-size: 14px; padding: 0 8px; }
 }
+
+/* the account window slides up like the other sheets */
+.phone .account-wrap { padding: 0; place-items: end stretch; }
+.phone .account-sheet { max-width: none; max-height: 88vh; max-height: 88dvh; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.14); border-radius: 22px 22px 0 0; padding: 24px 18px calc(24px + env(safe-area-inset-bottom)); animation: sheet-up 0.2s ease-out; }
+body:has(.phone .account-wrap) { overflow: hidden; }

@@ -118,8 +118,14 @@ await Promise.all(views.map(async ([where, viewport]) => {
   await until(p, null);
   assert.deepEqual(p.errors, [], where);
 
-  // skipping is for good
+  // skipping is for good, and the sign-in window opens over the welcome
   const s = await open();
+  await until(s, "New to The Fence?");
+  await press(s, "I already have an account");
+  await s.waitForSelector(".account-sheet");
+  assert.ok(await hit(s, ".account-sheet h2"), `${where}: the tour covers the sign-in window`);
+  await s.keyboard.press("Escape");
+  await s.waitForFunction(() => !document.querySelector(".account-wrap"));
   await until(s, "New to The Fence?");
   await press(s, "Skip");
   await until(s, null);

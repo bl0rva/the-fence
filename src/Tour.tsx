@@ -90,7 +90,7 @@ interface Box {
 const GAP = 12;
 const PAD = 8;
 
-export default function Tour({ tab, phone, start, end }: { tab: string; phone: boolean; start: () => void; end: () => void }) {
+export default function Tour({ tab, phone, start, end, signIn }: { tab: string; phone: boolean; start: () => void; end: () => void; signIn?: () => void }) {
   const n = STOPS.findIndex((s) => s.tab === tab);
   const stop = STOPS[n] as Stop | undefined;
   const card = useRef<HTMLElement>(null);
@@ -159,8 +159,8 @@ export default function Tour({ tab, phone, start, end }: { tab: string; phone: b
   useEffect(() => card.current?.focus({ preventScroll: true }), [tab]);
 
   useEffect(() => {
-    // an item's details close on Escape too, and they're on top
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector(".drawer") && end();
+    // an item's details and the sign-in window close on Escape too, and they're on top
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector(".drawer, .account-wrap") && end();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [end]);
@@ -235,6 +235,11 @@ export default function Tour({ tab, phone, start, end }: { tab: string; phone: b
             <button className="primary" onClick={start}>
               Start the tour
             </button>
+            {signIn && (
+              <button className="tour-skip" onClick={signIn}>
+                I already have an account
+              </button>
+            )}
             <button className="tour-skip" onClick={end}>
               Skip
             </button>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { anyUser, loadCrewDb } from "./firebase";
 import { firebaseConfig } from "./firebaseConfig";
 import { useLocal } from "./store";
 
@@ -27,32 +28,24 @@ export function newCrewCode() {
 }
 export const normalizeCrewCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
-type Db = typeof import("firebase/database");
-let ready: Promise<{ db: import("firebase/database").Database; uid: string; fb: Db }> | null = null;
-
-function connect() {
-  if (!firebaseConfig) throw new Error("Live sync isn't set up.");
-  ready ??= (async () => {
-    const [{ initializeApp }, auth, fb] = await Promise.all([import("firebase/app"), import("firebase/auth"), import("firebase/database")]);
-    const app = initializeApp(firebaseConfig!);
-    const a = auth.getAuth(app);
-    const cred = await auth.signInAnonymously(a);
-    return { db: fb.getDatabase(app), uid: cred.user.uid, fb };
-  })();
-  ready.catch(() => (ready = null));
-  return ready;
+async function connect() {
+  const [user, { db, fb }] = await Promise.all([anyUser(), loadCrewDb()]);
+  return { db, uid: user.uid, fb };
 }
 
 /**
  * Keeps your items in the crew's live list and returns everyone else's.
  * Runs app-wide so your counts stay current whichever tab you're on.
+ * `account` is the signed-in user, if any: your devices share one entry in the crew.
+ * `hold` keeps this browser from publishing until it has caught up with the account.
  */
-export function useCrewSync(name: string, counts: Record<string, number>, pins: Record<string, MapPin> = {}) {
+export function useCrewSync(name: string, counts: Record<string, number>, pins: Record<string, MapPin> = {}, account = "", hold = false) {
   const [crewId, setCrewId] = useLocal<string>("fence.liveCrew", "");
   const [members, setMembers] = useState<LiveMember[]>([]);
   const [status, setStatus] = useState<"off" | "connecting" | "live" | "error">("off");
   const [error, setError] = useState("");
   const uidRef = useRef("");
+  const [again, setAgain] = useState(0);
 
   // Listen to the crew.
   useEffect(() => {
@@ -100,11 +93,11 @@ export function useCrewSync(name: string, counts: Record<string, number>, pins: 
       stop = true;
       unsub?.();
     };
-  }, [crewId]);
+  }, [crewId, account]);
 
   // Publish your items, a moment after they stop changing.
   useEffect(() => {
-    if (!crewId || !syncAvailable) return;
+    if (!crewId || !syncAvailable || hold) return;
     const t = setTimeout(() => {
       connect()
         .then(({ db, uid, fb }) =>
@@ -122,7 +115,7 @@ export function useCrewSync(name: string, counts: Record<string, number>, pins: 
         });
     }, 1200);
     return () => clearTimeout(t);
-  }, [crewId, name, counts, pins]);
+  }, [crewId, name, counts, pins, account, hold, again]);
 
   /** Takes your entry out of the crew's list but keeps the crew code in this browser. */
   const removeEntry = async (id = crewId) => {
@@ -139,6 +132,6 @@ export function useCrewSync(name: string, counts: Record<string, number>, pins: 
     return removeEntry(crewId);
   };
 
-  return { crewId, join: (code: string) => setCrewId(normalizeCrewCode(code)), leave, removeEntry, members, status, error };
+  return { crewId, forget: () => setCrewId(""), republish: () => setAgain((n) => n + 1), join: (code: string) => setCrewId(normalizeCrewCode(code)), leave, removeEntry, members, status, error };
 }
 export type CrewSync = ReturnType<typeof useCrewSync>;

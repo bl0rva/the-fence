@@ -19,7 +19,7 @@
 .tour-card.welcome h2 { font-size: 38px; }
 .tour-card.welcome .tour-row { flex-direction: column; align-items: stretch; gap: 4px; margin-top: 16px; }
 .tour-card.welcome .primary { min-height: 50px; font-size: 21px; }
-/* step aside while an item's details are open */
-.app:has(.drawer) .tour { display: none; }
+/* step aside while an item's details or the sign-in window are open */
+.app:has(.drawer, .account-wrap) .tour { display: none; }
 /* room to scroll what's lit clear of the card */
 .phone:has(.tour) { padding-bottom: calc(var(--nav) + 300px) !important; }
