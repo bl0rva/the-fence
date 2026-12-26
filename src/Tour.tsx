@@ -8,7 +8,7 @@ interface Stop {
   /** What to light up on that tab. */
   target: (phone: boolean) => string;
   title: string;
-  text: (phone: boolean) => string;
+  text: (phone: boolean, needsName: boolean) => string;
   /** The lit part can be used during the tour. */
   live?: boolean;
   /** The lit part is long: the card sits at the bottom and the page scrolls behind it. */
@@ -21,37 +21,37 @@ const STOPS: Stop[] = [
   {
     tab: "collections",
     target: () => ".set-card",
-    title: "Your sets",
-    text: (phone) => `${phone ? "Tap" : "Click"} any item to see where to find it. Got it already? Mark it found and the set fills in.`,
+    title: "Collections",
+    text: (phone) => `Every set in the game is listed here. ${phone ? "Tap" : "Click"} an item to see where to find it, and mark the ones you have.`,
     live: true,
   },
   {
     tab: "scan",
     target: (phone) => (phone ? ".detect-bar .primary" : ".detect-bar .controls"),
-    title: "Let it count for you",
+    title: "Scan",
     text: (phone) =>
       phone || !canShare
-        ? `Pick a screenshot of your bag or storage here. It marks what it sees, and the picture never leaves your ${phone ? "phone" : "device"}.`
-        : "Share your game window and it marks items while you play. A screenshot works too. Nothing leaves your PC.",
+        ? `Pick a screenshot of your bag or storage, and the collection items in it are added to your tracker. The image stays on your ${phone ? "phone" : "device"}.`
+        : "Share your game window, and the collection items in your bag or storage are added to your tracker as you play. You can also upload a screenshot. Nothing leaves your PC.",
   },
   {
     tab: "keys",
     target: () => "main .filters",
-    title: "Keys and the map",
-    text: () => "Keys shows what you can run right now. Map shows every building a key opens.",
+    title: "Keys and Map",
+    text: () => "Keep track of your keys here and see what you can run with them. The Map tab shows which building each key opens.",
   },
   {
     tab: "crew",
     target: () => ".live-crew .code-box",
-    title: "Join your friends",
-    text: () => "Add your name, then put in a friend's crew code. You'll see who has the items you're missing.",
+    title: "Crew",
+    text: (_, needsName) => `${needsName ? "Enter your name, then start" : "Start"} a crew or join one with a code. You'll see which items your friends have and what you can trade.`,
     live: true,
   },
   {
     tab: "servers",
     target: () => ".servers > .panel:last-child",
-    title: "Last one: your server",
-    text: (phone) => `${phone ? "Tap" : "Click"} the star next to the server you play on. Its wipe countdown will be waiting on Home.`,
+    title: "Servers",
+    text: (phone) => `${phone ? "Tap" : "Click"} the star next to your server to pin it. Home will then show how long until it wipes.`,
     live: true,
     dock: true,
   },
@@ -201,11 +201,11 @@ export default function Tour({ tab, phone, start, end }: { tab: string; phone: b
         tabIndex={-1}
         style={cardAt ?? { visibility: "hidden" }}
       >
-        <h2 id="tour-title">{stop ? stop.title : "Welcome to The Fence"}</h2>
+        <h2 id="tour-title">{stop ? stop.title : "New to The Fence?"}</h2>
         <p id="tour-text">
           {stop
-            ? stop.text(phone)
-            : "It tracks your ROB RUN loot: which sets you're close to, what's missing and where to find it. Want a one-minute look around?"}
+            ? stop.text(phone, askName)
+            : "The Fence tracks your ROB RUN collections and shows you where to find the items you're missing. The tour takes about a minute."}
         </p>
         {askName && (
           <input value={name} placeholder="YOUR NAME" maxLength={20} onChange={(e) => setName(e.target.value.toUpperCase())} aria-label="Your name" />
@@ -233,7 +233,7 @@ export default function Tour({ tab, phone, start, end }: { tab: string; phone: b
         ) : (
           <div className="tour-row">
             <button className="primary" onClick={start}>
-              Show me around
+              Start the tour
             </button>
             <button className="tour-skip" onClick={end}>
               Skip

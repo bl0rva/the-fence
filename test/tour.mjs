@@ -15,7 +15,7 @@ const views = [
   ["small-phone", { width: 320, height: 568, ...touch }],
   ["sideways-phone", { width: 844, height: 390, ...touch }],
 ];
-const titles = ["Your sets", "Let it count for you", "Keys and the map", "Join your friends", "Last one: your server"];
+const titles = ["Collections", "Scan", "Keys and Map", "Crew", "Servers"];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 await Promise.all(views.map(async ([where, viewport]) => {
@@ -61,10 +61,10 @@ await Promise.all(views.map(async ([where, viewport]) => {
 
   // someone new, all the way through
   const p = await open();
-  await until(p, "Welcome to The Fence");
+  await until(p, "New to The Fence?");
   const shot = async (n) => process.env.SHOTS && p.screenshot({ path: `${process.env.SHOTS}/${where}-${n}.png` });
   await shot(0);
-  await press(p, "Show me around");
+  await press(p, "Start the tour");
   for (const [i, t] of titles.entries()) {
     await until(p, t);
     await shot(i + 1);
@@ -120,7 +120,7 @@ await Promise.all(views.map(async ([where, viewport]) => {
 
   // skipping is for good
   const s = await open();
-  await until(s, "Welcome to The Fence");
+  await until(s, "New to The Fence?");
   await press(s, "Skip");
   await until(s, null);
   await s.reload();
@@ -135,11 +135,11 @@ await Promise.all(views.map(async ([where, viewport]) => {
   const l = await open({}, { hash: "map" });
   assert.equal(await title(l), null);
   await l.evaluate(() => (location.hash = "home"));
-  await until(l, "Welcome to The Fence");
+  await until(l, "New to The Fence?");
 
   // server list down: the last stop still ends
   const d = await open({}, { up: false });
-  await press(d, "Show me around");
+  await press(d, "Start the tour");
   for (const t of titles.slice(0, 4)) {
     await until(d, t);
     await press(d, "Next");
