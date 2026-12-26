@@ -6,6 +6,7 @@ An unofficial fan-made companion site for **ROB RUN** by Kefir. Free, no ads, ma
 
 ## Tabs
 
+- **Home**: your pinned server's wipe countdown and the latest ROB RUN updates.
 - **Scan**: upload, paste or share your game window. Collection items in your bag, storage or car trunk get framed in their tier's colour and can be marked as found. Detection runs entirely in your browser.
 - **Collections**: every Basic, Purple and Gold set, with where to find each item. Mark finished sets as packed, keep a running count of packed cargo and its value, and clear it when you sell.
 - **Crew**: swap share codes with friends to see who holds what and which trades finish a set.

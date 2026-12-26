@@ -9,6 +9,7 @@ import { accountsAvailable, type Account } from "./useAccount";
 import { syncLabel } from "./AccountSheet";
 
 const MAIN: { id: string; label: string; icon: IconName }[] = [
+  { id: "home", label: "Home", icon: "home" },
   { id: "collections", label: "Sets", icon: "layers" },
   { id: "keys", label: "Keys", icon: "key" },
   { id: "scan", label: "Scan", icon: "scan" },

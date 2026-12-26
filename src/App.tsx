@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "./app.css";
 import "./phone.css";
+import "./home.css";
 import { loadGameData, money, type GameData } from "./data";
 import { useInventory, type Inventory } from "./inventory";
 import { useLocal } from "./store";
@@ -10,6 +11,7 @@ import { usePhone } from "./usePhone";
 import DetectPage from "./Detect";
 import CollectionsPage from "./pages/Collections";
 import CrewPage from "./pages/Crew";
+import HomePage from "./pages/Home";
 import KeysPage from "./pages/Keys";
 import MapPage from "./pages/Map";
 import type { MapPin } from "./sync";
@@ -25,6 +27,7 @@ import UpdatesPage from "./pages/Updates";
 import { Icon, type IconName } from "./Icons";
 
 const TABS: { id: string; label: string; icon: IconName }[] = [
+  { id: "home", label: "Home", icon: "home" },
   { id: "scan", label: "Scan", icon: "scan" },
   { id: "collections", label: "Collections", icon: "layers" },
   { id: "keys", label: "Keys", icon: "key" },
@@ -35,18 +38,17 @@ const TABS: { id: string; label: string; icon: IconName }[] = [
   { id: "updates", label: "Updates", icon: "megaphone" },
 ];
 
-const tabFromHash = (phone: boolean) => {
+const tabFromHash = () => {
   const h = location.hash.slice(1);
   if (h === "detect") return "scan";
-  // the scanner is mostly for the PC you play on, so phones open on Collections
-  return TABS.some((t) => t.id === h) ? h : phone ? "collections" : "scan";
+  return TABS.some((t) => t.id === h) ? h : "home";
 };
 
 export default function App() {
   const [data, setData] = useState<GameData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const phone = usePhone();
-  const [tab, setTab] = useState(() => tabFromHash(phone));
+  const [tab, setTab] = useState(tabFromHash);
   const [snow, setSnow] = useLocal("fence.snow", true);
   const [scanning, setScanning] = useState(false);
   const inv = useInventory();
@@ -73,7 +75,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     const onHash = () => {
-      setTab(tabFromHash(phone));
+      setTab(tabFromHash());
       if (phone) window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", onHash);
@@ -89,7 +91,7 @@ export default function App() {
       {snow && <Snow />}
       {phone && (
         <header className="phone-top">
-          <a className="brand" href="#collections">
+          <a className="brand" href="#home">
             <span className="game">ROB RUN</span>
             <span className="bar-v" />
             <span className="site">THE FENCE</span>
@@ -97,7 +99,7 @@ export default function App() {
         </header>
       )}
       {!phone && <header className="top panel">
-        <a className="brand" href="#scan">
+        <a className="brand" href="#home">
           <span className="game">ROB RUN</span>
           <span className="bar-v" />
           <span className="site">THE FENCE</span>
@@ -116,13 +118,14 @@ export default function App() {
       {data && !phone && <StatsBar data={data} inv={inv} accountButton={<AccountButton account={account} onOpen={openAccount} />} />}
       <main>
         {error && <p className="error">{error}</p>}
-        {!data && !error && <p className="muted pad">Loading…</p>}
+        {!data && !error && tab !== "home" && <p className="muted pad">Loading…</p>}
         {/* the scanner stays mounted on every tab, so a live screen share keeps scanning */}
         {data && scanOpened && (
           <div hidden={tab !== "scan"}>
             <DetectPage data={data} inv={inv} onLive={setScanning} />
           </div>
         )}
+        {tab === "home" && <HomePage />}
         {data && tab === "collections" && <CollectionsPage data={data} inv={inv} />}
         {data && tab === "keys" && <KeysPage data={data} inv={inv} sync={sync} />}
         {data && tab === "map" && <MapPage data={data} inv={inv} sync={sync} myPins={myPins} setMyPins={setMyPins} myName={myName} />}
