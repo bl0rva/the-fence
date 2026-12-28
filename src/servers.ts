@@ -1,11 +1,12 @@
-import { dataUrl } from "./data";
 import { onOldSite } from "./move";
 
 export const HOUR = 3_600_000;
 export const WIPE = 168 * HOUR;
 export const NEW_FOR = 3 * HOUR;
 export const REFRESH = 60_000;
-const STALE = 2 * HOUR;
+const STALE = 30 * 60_000; // older than this and the list counts as a backup
+const TOO_OLD = 72 * HOUR; // by then too many of its servers have closed
+const TIMEOUT = 10_000;
 export const POP = ["Low", "Medium", "High"];
 
 export interface Server {
@@ -22,16 +23,21 @@ export interface Feed {
   nextScheduledTs: number | null;
   servers: Server[];
   closed: { id: number; name: string; startTs: number; lastSeen: number }[];
+  /** The live list is down and this is an older copy. */
+  backup?: boolean;
 }
 
 // Live from robrunserverlist.com through our relay (it asks them at most once a minute):
 // functions/api/servers.js on thefence.vip, the separate worker on the old GitHub address.
-// If the relay is down, the copy in data/servers.json, unless it's too old to be true.
+// If that's down or stuck on an old answer, the newest of: that answer, the last list this
+// browser loaded, and the copy the GitHub site saves each time it rebuilds (every few hours).
 const RELAY = onOldSite ? "https://the-fence-servers.bl0rva.workers.dev/" : "/api/servers";
+const SAVED_COPY = "https://bl0rva.github.io/the-fence/data/servers.json";
+const LAST = "fence.lastServers";
 function toFeed(json: any): Feed | null {
   const region = json?.regions?.find((r: { id: string }) => r.id === "na");
   const block = region?.types?.veterans;
-  if (!block) return null;
+  if (!block?.servers?.length) return null; // there are always servers, so an empty list is a fault
   return {
     region: "na",
     type: "veterans",
@@ -47,19 +53,34 @@ function toFeed(json: any): Feed | null {
     closed: (block.closed ?? []).slice(0, 15).map((s: any) => ({ id: s.id, name: s.name, startTs: s.startTs, lastSeen: s.lastSeen })),
   };
 }
-export async function loadFeed(): Promise<Feed> {
-  try {
-    const res = await fetch(RELAY, { cache: "no-store" });
-    const feed = res.ok ? toFeed(await res.json()) : null;
-    if (feed) return feed;
-  } catch {
-    /* relay down: use the saved copy */
-  }
-  const res = await fetch(`${dataUrl("servers.json")}?t=${Date.now()}`, { cache: "no-store" });
+async function getJson(url: string) {
+  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const saved = (await res.json()) as Feed;
-  if (Date.now() - saved.updatedAt > STALE) throw new Error("the live list is down");
-  return saved;
+  return res.json();
+}
+function lastLoaded(): Feed | null {
+  try {
+    return JSON.parse(localStorage.getItem(LAST) ?? "null");
+  } catch {
+    return null;
+  }
+}
+export async function loadFeed(): Promise<Feed> {
+  const live = await getJson(RELAY).then(toFeed).catch(() => null);
+  if (live && Date.now() - live.updatedAt < STALE) {
+    try {
+      localStorage.setItem(LAST, JSON.stringify(live));
+    } catch {
+      /* storage full or blocked: there's still the GitHub copy */
+    }
+    return live;
+  }
+  const copy: Feed | null = await getJson(`${SAVED_COPY}?t=${Date.now()}`).catch(() => null);
+  const [best] = [live, lastLoaded(), copy]
+    .filter((f): f is Feed => !!f?.servers?.length && Array.isArray(f.closed) && Date.now() - f.updatedAt < TOO_OLD)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+  if (!best) throw new Error("the live list and its backups are down");
+  return { ...best, backup: true };
 }
 
 export const fmt = (t: number) =>

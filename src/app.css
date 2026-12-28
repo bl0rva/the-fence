@@ -412,6 +412,7 @@ strong.big { display: block; font-family: var(--head); font-style: italic; font-
 .pop-1 i { background: #f3c35b; }
 .pop-2 i { background: var(--red); }
 .hint.err { color: var(--red); }
+.hint.srv-backup { color: var(--text); border-left: 3px solid var(--gold); padding-left: 10px; }
 
 /* winter */
 .snow { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }
