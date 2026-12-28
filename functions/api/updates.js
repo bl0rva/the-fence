@@ -2,8 +2,8 @@
 import { relay } from "../../shared/relay.mjs";
 import { NEWS_URL, toUpdates } from "../../shared/steam-news.mjs";
 
-export const onRequestGet = relay(NEWS_URL, 15 * 60, (json) => {
-  const feed = toUpdates(json);
+export const onRequestGet = relay(15 * 60, async (getJson) => {
+  const feed = toUpdates(await getJson(NEWS_URL));
   if (!feed.posts.length) throw new Error("no posts");
   return feed;
 });

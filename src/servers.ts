@@ -6,7 +6,7 @@ export const NEW_FOR = 3 * HOUR;
 export const REFRESH = 60_000;
 const STALE = 30 * 60_000; // older than this and the list counts as a backup
 const TOO_OLD = 72 * HOUR; // by then too many of its servers have closed
-const TIMEOUT = 10_000;
+const TIMEOUT = 15_000; // time for the relay to try both of its sources
 export const POP = ["Low", "Medium", "High"];
 
 export interface Server {
@@ -27,7 +27,7 @@ export interface Feed {
   backup?: boolean;
 }
 
-// Live from robrunserverlist.com through our relay (it asks them at most once a minute):
+// Live from MetaForge, or robrunserverlist.com when that fails, through our relay (it asks at most once a minute):
 // functions/api/servers.js on thefence.vip, the separate worker on the old GitHub address.
 // If that's down or stuck on an old answer, the newest of: that answer, the last list this
 // browser loaded, and the copy the GitHub site saves each time it rebuilds (every few hours).

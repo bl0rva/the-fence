@@ -1,26 +1,26 @@
-// Fetches ROB RUN's live server list from robrunserverlist.com (used with the owner's OK)
-// and writes public/data/servers.json with just the NA Veterans servers.
+// Fetches ROB RUN's live server list (shared/servers.mjs says from where) and writes
+// public/data/servers.json with just the NA Veterans servers.
 // Keep it polite: run it every few minutes at most, never in a tight loop.
-// SERVERS_FILE lets you feed a saved response instead of fetching.
+// SERVERS_FILE lets you feed a saved /api/servers answer instead of fetching.
 import fs from "node:fs";
+import { naVeterans } from "../shared/servers.mjs";
 
 const REGION = "na";
 const TYPE = "veterans";
 
-let json;
-if (process.env.SERVERS_FILE) json = JSON.parse(fs.readFileSync(process.env.SERVERS_FILE, "utf8"));
-else {
-  const res = await fetch("https://robrunserverlist.com/api/servers", {
-    headers: { Accept: "application/json", "User-Agent": "the-fence-fan-site" },
-  });
-  if (!res.ok) throw new Error(`robrunserverlist.com answered ${res.status}`);
-  json = await res.json();
-}
-if (!json.ok || !Array.isArray(json.regions)) throw new Error("Unexpected answer from robrunserverlist.com");
-
+const json = process.env.SERVERS_FILE
+  ? JSON.parse(fs.readFileSync(process.env.SERVERS_FILE, "utf8"))
+  : await naVeterans(async (url) => {
+      const res = await fetch(url, {
+        headers: { Accept: "application/json", "User-Agent": "the-fence-fan-site" },
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    });
 const region = json.regions.find((r) => r.id === REGION);
 const block = region?.types?.[TYPE];
-if (!block) throw new Error(`No ${REGION}/${TYPE} servers in the answer`);
+if (!block?.servers?.length) throw new Error(`No ${REGION}/${TYPE} servers in the answer`);
 
 const out = {
   region: REGION,
@@ -41,4 +41,4 @@ const out = {
     .map((s) => ({ id: s.id, name: s.name, startTs: s.startTs, lastSeen: s.lastSeen })),
 };
 fs.writeFileSync(new URL("../public/data/servers.json", import.meta.url), JSON.stringify(out, null, 1));
-console.log(`wrote ${out.servers.length} ${REGION}/${TYPE} servers`);
+console.log(`wrote ${out.servers.length} ${REGION}/${TYPE} servers from ${json.source ?? "file"}`);

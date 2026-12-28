@@ -234,10 +234,14 @@ export default function ServersPage() {
         </div>
         <p className="hint">
           Every server wipes 168 hours (7 days) after it opens. Server list by{" "}
+          <a href="https://metaforge.app/rob-run/servers" target="_blank" rel="noreferrer">
+            MetaForge
+          </a>
+          , with{" "}
           <a href="https://robrunserverlist.com/" target="_blank" rel="noreferrer">
             robrunserverlist.com
-          </a>
-          .
+          </a>{" "}
+          as backup.
         </p>
       </section>
     </div>
