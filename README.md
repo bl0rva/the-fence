@@ -42,7 +42,7 @@ Signing in is optional. It uses Firebase Authentication (Google, or email and pa
 The site lives at <https://thefence.vip> on Cloudflare Pages, which builds every push to `main`:
 
 - Build command `npm run build`, output directory `dist`. Node comes from `.node-version`.
-- `functions/api` holds two small live endpoints, `/api/servers` and `/api/updates`, so the site needs no scheduled rebuilds.
+- `functions/api` holds two small live endpoints, `/api/servers` and `/api/updates`, so the site needs no scheduled rebuilds. The server list comes from MetaForge (their API is free to use with a link in the footer), or from robrunserverlist.com when MetaForge fails (`shared/servers.mjs`). If both are down, the site shows the newest backup it can find: the last list that browser loaded, or the copy on the old GitHub address (below), which refreshes every few hours.
 - `worker/servers-worker.js` is a separate worker, pasted in the Cloudflare dashboard. It serves the server list to the old address and posts the optional Discord alerts.
 
 ### Old address

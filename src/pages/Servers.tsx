@@ -27,6 +27,7 @@ export default function ServersPage() {
         if (stop) return;
         setError("");
         setFeed(next);
+        if (next.backup) return; // an older list says nothing about new servers
         const prev = lastIds.current;
         if (prev) {
           const added = next.servers.filter((s) => !prev.has(s.id));
@@ -54,10 +55,10 @@ export default function ServersPage() {
   const [seenAtStart] = useState(() => new Set(seen));
   const firstVisit = seenAtStart.size === 0;
   const latestIds = useRef<number[]>([]);
-  latestIds.current = feed?.servers.map((s) => s.id) ?? latestIds.current;
+  if (feed && !feed.backup) latestIds.current = feed.servers.map((s) => s.id);
   useEffect(() => () => void (latestIds.current.length && setSeen(latestIds.current)), [setSeen]);
 
-  const isNew = (s: Server) => now - s.startTs < NEW_FOR || (!firstVisit && !seenAtStart.has(s.id));
+  const isNew = (s: Server) => now - s.startTs < NEW_FOR || (!firstVisit && !feed?.backup && !seenAtStart.has(s.id));
   const servers = useMemo(() => feed?.servers ?? [], [feed]);
   const q = query.trim().toLowerCase();
   const shown = servers.filter((s) => !q || s.name.toLowerCase().includes(q) || String(s.id).includes(q));
@@ -98,6 +99,12 @@ export default function ServersPage() {
           <p className="hint">Your browser hasn't allowed notifications here, so new servers show as a banner on this page instead.</p>
         )}
         {error && <p className="hint err">Couldn't load the server list ({error}). Retrying every minute.</p>}
+        {feed?.backup && (
+          <p className="hint srv-backup" role="status">
+            The live list is down, so this is a backup from {age(Math.max(0, now - feed.updatedAt))} ago. Wipe times are still right, but
+            populations may be off and newer servers may be missing. Retrying every minute.
+          </p>
+        )}
 
         <div className="srv-stats">
           <div className="region">
@@ -149,6 +156,8 @@ export default function ServersPage() {
               clear
             </button>
           </p>
+        ) : pinned != null && feed?.backup ? (
+          <p className="sub">Your server isn't in the backup list. It should be back here once the live list loads.</p>
         ) : (
           <p className="sub">Click the ☆ next to your server in the list to pin it here with its wipe countdown.</p>
         )}
@@ -225,10 +234,14 @@ export default function ServersPage() {
         </div>
         <p className="hint">
           Every server wipes 168 hours (7 days) after it opens. Server list by{" "}
+          <a href="https://metaforge.app/rob-run/servers" target="_blank" rel="noreferrer">
+            MetaForge
+          </a>
+          , with{" "}
           <a href="https://robrunserverlist.com/" target="_blank" rel="noreferrer">
             robrunserverlist.com
-          </a>
-          .
+          </a>{" "}
+          as backup.
         </p>
       </section>
     </div>

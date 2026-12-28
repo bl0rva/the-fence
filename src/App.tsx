@@ -138,7 +138,7 @@ export default function App() {
         {tab === "updates" && <UpdatesPage />}
       </main>
       <footer>
-        Unofficial fan site, not affiliated with Kefir. Open source under GPL-3.0. Shipment data from{" "}
+        Unofficial fan site, not affiliated with Kefir. Open source under GPL-3.0. Shipment data and server list from{" "}
         <a href="https://metaforge.app/rob-run" target="_blank" rel="noreferrer">
           MetaForge
         </a>

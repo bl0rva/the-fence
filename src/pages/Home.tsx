@@ -54,6 +54,14 @@ function Wipe() {
     );
   }
   const closed = feed?.closed.find((c) => c.id === pinned);
+  if (pinned != null && feed?.backup && !closed) {
+    // The backup can be older than the server, so missing from it doesn't mean closed.
+    return (
+      <section className="home-wipe home-ask" style={MAP}>
+        <p>The live server list is down and your server isn't in the backup. Retrying every minute.</p>
+      </section>
+    );
+  }
   return (
     <section className="home-wipe home-ask" style={MAP}>
       <h1>{pinned == null ? "Which server are you on?" : closed ? `${closed.name} has closed` : "Your server has closed"}</h1>
