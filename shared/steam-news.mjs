@@ -29,11 +29,13 @@ export function toUpdates(json) {
   const posts = (json.appnews?.newsitems ?? []).map((n) => {
     const body = clean(n.contents ?? "");
     return {
+      id: String(n.gid),
       title: n.title,
       date: n.date,
       url: n.url,
       summary: body.length > 320 ? body.slice(0, 317).replace(/\s\S*$/, "") + "…" : body,
       tags: tagsFor(n.title, body),
+      body: n.contents ?? "", // Steam's own markup, drawn by src/SteamText.tsx
     };
   });
   return { fetched: new Date().toISOString(), source: "ROB RUN announcements on Steam", posts };

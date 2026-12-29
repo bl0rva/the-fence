@@ -40,7 +40,7 @@ const TABS: { id: string; label: string; icon: IconName }[] = [
 ];
 
 const tabFromHash = () => {
-  const h = location.hash.slice(1);
+  const h = location.hash.slice(1).split("/")[0]; // "updates/123" is a post on the Updates tab
   if (h === "detect") return "scan";
   return TABS.some((t) => t.id === h) ? h : "home";
 };

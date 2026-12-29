@@ -12,7 +12,7 @@ An unofficial fan-made companion site for **ROB RUN** by Kefir. Free, no ads, ma
 - **Crew**: swap share codes with friends to see who holds what and which trades finish a set.
 - **Sentence**: works out your prison sentence from what you've unlocked and own.
 - **Servers**: live NA Veterans server list with wipe countdowns, new-server alerts and a pin for your server.
-- **Updates**: ROB RUN patch notes and news from Steam.
+- **Updates**: ROB RUN patch notes and news from Steam, readable in full on the site, with a link to each post on Steam.
 
 The first time someone opens Home with nothing saved, a short tour offers to show them around. "Take the tour" (page footer, or More on a phone) starts it again.
 

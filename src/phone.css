@@ -245,6 +245,12 @@ body:has(.phone .backdrop), body:has(.phone.on-map) { overflow: hidden; }
 .phone .veh .stepper button { width: 44px; height: 44px; }
 .phone .post { grid-template-columns: 54px minmax(0, 1fr); gap: 12px; padding: 12px; }
 .phone .post-date strong { font-size: 28px; }
+.phone .read { padding: 6px 16px 20px; }
+.phone .read-bar { margin-bottom: 12px; }
+.phone .read-back { min-height: 44px; }
+.phone .read-steam { min-height: 44px; }
+.phone .read .title { font-size: 36px; }
+.phone .steam-text { font-size: 16px; }
 
 /* a tap leaves :hover stuck on touch screens, which made missing items look found */
 @media (hover: none) {
