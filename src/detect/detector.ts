@@ -38,18 +38,18 @@ export interface Result {
 }
 
 const SCALES = [0.39, 0.398, 0.402, 0.404, 0.406, 0.41, 0.414];
-const CELL = 62.2;
+export const CELL = 62.2;
 const LATTICE_MIN = 0.28;
 
 // ---------------------------------------------------------------- basic image ops
 
-interface Gray {
+export interface Gray {
   w: number;
   h: number;
   v: Float32Array;
 }
 
-function toGray(img: RGBA): Gray {
+export function toGray(img: RGBA): Gray {
   const { width: w, height: h, data } = img;
   const v = new Float32Array(w * h);
   for (let i = 0, j = 0; i < v.length; i++, j += 4)
@@ -173,9 +173,9 @@ function crop(g: Gray, x1: number, y1: number, x2: number, y2: number): Gray {
 
 // ---------------------------------------------------------------- grid search
 
-interface Maps { w: number; h: number; ev: Uint8Array; eh: Uint8Array }
+export interface Maps { w: number; h: number; ev: Uint8Array; eh: Uint8Array }
 
-function latticeMaps(g: Gray): Maps {
+export function latticeMaps(g: Gray): Maps {
   const grads = sobel(g);
   const edges = canny(g, 12, 32, grads);
   const W = g.w >> 1, H = g.h >> 1;
@@ -273,7 +273,7 @@ function argmax(a: Float32Array) {
   return bi;
 }
 
-function latticeAt(m: Maps, scale: number, rows: number, win: number[]): [number, [number, number] | null] {
+export function latticeAt(m: Maps, scale: number, rows: number, win: number[]): [number, [number, number] | null] {
   const pitch = (CELL * scale) / 2;
   const width = Math.round(6 * pitch), height = Math.round(rows * pitch);
   const [wx1, wy1, wx2, wy2] = win.map((v) => Math.max(0, Math.trunc(v)));
@@ -357,7 +357,7 @@ function fitLattice(g: Gray, x0: number, y0: number, scale: number, rows: number
   return [best[1] + s * 0.5, best[2] + s * 0.5, s];
 }
 
-type Box = [number, number, number, number];
+export type Box = [number, number, number, number];
 
 export class GridFinder {
   last: { w: number; h: number; scale: number; x: number; y: number } | null = null;
@@ -618,7 +618,7 @@ function overlap(a: Box, b: Box) {
 
 export interface Candidate { score: number; id: string; rect: Box }
 
-interface Region {
+export interface Region {
   w: number;
   h: number;
   rgb: Float32Array;
@@ -628,7 +628,7 @@ interface Region {
   ch: number;
 }
 
-function makeRegion(img: RGBA, box: Box, scale: number): Region {
+export function makeRegion(img: RGBA, box: Box, scale: number): Region {
   const [x1, y1, x2, y2] = box;
   const bw = x2 - x1, bh = y2 - y1;
   const src = new Float32Array(bw * bh * 3);
@@ -700,6 +700,50 @@ function itemCandidates(t: Template, r: Region): Candidate[] {
   return out;
 }
 
+const fitted = new WeakMap<Template, Variant[]>();
+/** The icon at its normal size, or shrunk to one cell if it is bigger than that. */
+function cellVariants(t: Template): Variant[] {
+  let out = fitted.get(t);
+  if (out) return out;
+  const base = t.variants[t.variants.length - 1];
+  const big = Math.max(base.w, base.h);
+  if (big <= CELL * 0.97) out = t.variants.filter((_, i) => i % 2 === 0);
+  else
+    out = [0.82, 0.86, 0.9, 0.94].map((f) => {
+      const k = (CELL * f) / big;
+      const w = Math.max(1, Math.round(base.w * k)), h = Math.max(1, Math.round(base.h * k));
+      const m = resizeArea(base.mask, base.w, base.h, 1, w, h);
+      return {
+        w,
+        h,
+        gray: resizeArea(base.gray, base.w, base.h, 1, w, h),
+        rgb: resizeArea(base.rgb, base.w, base.h, 3, w, h),
+        mask: Uint8Array.from(m, (v) => (v > 0.8 ? 1 : 0)),
+      };
+    });
+  fitted.set(t, out);
+  return out;
+}
+
+/** How well an icon matches one inventory cell (region pixels x1 y1 x2 y2), 0 to 1. */
+export function matchInCell(t: Template, r: Region, [x1, y1, x2, y2]: Box): number {
+  let top = 0;
+  for (const v of cellVariants(t)) {
+    if (v.w > x2 - x1 || v.h > y2 - y1) continue;
+    const p = prepVariant(v);
+    let best = 0, bx = 0, by = 0;
+    for (let y = y1; y <= y2 - v.h; y += 2)
+      for (let x = x1; x <= x2 - v.w; x += 2) {
+        const s = nccAt(r.gray, r.w, x, y, p);
+        if (s > best) { best = s; bx = x; by = y; }
+      }
+    if (best < 0.5) continue;
+    const [score, px, py] = bestIn(r.gray, r.w, r.h, v, p, Math.max(x1, bx - 1), Math.max(y1, by - 1), Math.min(x2 - v.w, bx + 1), Math.min(y2 - v.h, by + 1));
+    if (score > top) top = Math.min(score, colorCorrelation(r.rgb, r.w, px, py, v));
+  }
+  return top;
+}
+
 const family = (id: string) => id.slice(0, id.lastIndexOf("_"));
 
 export interface ZoneInfo { key: "bag" | "trunk"; label: string; box: Box; scale: number }
@@ -754,9 +798,7 @@ export function selectDetections(img: RGBA, z: ZoneInfo, candidates: Candidate[]
   return out;
 }
 
-export function findZones(img: RGBA, grid: GridFinder): ZoneInfo[] {
-  const g = toGray(img);
-  const maps = latticeMaps(g);
+export function findZones(img: RGBA, grid: GridFinder, g = toGray(img), maps = latticeMaps(g)): ZoneInfo[] {
   const bag = grid.findInventory(g, maps);
   if (!bag) return [];
   const zones: ZoneInfo[] = [{ key: "bag", label: "Bag", box: bag[0], scale: bag[1] }];

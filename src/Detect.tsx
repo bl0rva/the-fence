@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { TIERS, iconUrl, money, progressOf, setNickname, type GameData, type Tier } from "./data";
+import { TIERS, iconUrl, money, progressOf, setNickname, type Collection, type GameData, type Tier } from "./data";
 import type { Inventory } from "./inventory";
-import { DetectorPool, type DetectResult } from "./detect/pool";
+import { DetectorPool, type DetectResult, type TableHit } from "./detect/pool";
 import type { RGBA } from "./detect/detector";
 import { useLocal } from "./store";
 import { usePhone } from "./usePhone";
+import TableView, { readySets } from "./TableView";
+import { useTable } from "./tableTrack";
+import { readTable } from "./detect/table";
+import { playChime, unlockChime } from "./chime";
 
 const TIER_COLOR: Record<Tier, string> = { basic: "#6fd3a0", purple: "#b98cff", gold: "#f3c35b" };
 const KEY_COLOR = "#5fd0ff";
@@ -133,20 +137,73 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
     if (list.length) setAdded((a) => [...list.map((x) => ({ ...x, at: Date.now() })), ...a].slice(0, 8));
   };
   const [pip, setPip] = useState<Window | null>(null);
+  const [miniView, setMiniView] = useState<"live" | "table">("live");
+  const [chime, setChime] = useLocal("fence.chime", true);
+  // when a set was last packed: a frame grabbed before that still shows its items
+  const packedAt = useRef(0);
+
+  // the sets on your collection table, read when its screen is open
+  const { table, see, pick, markPacked } = useTable(data, inv);
+  const [atTable, setAtTable] = useState(false);
+  const atTableRef = useRef(false);
+  const [lastPacked, setLastPacked] = useState<Collection | null>(null);
+  const packSet = (c: Collection) => {
+    packedAt.current = performance.now();
+    bumpRef.current = [];
+    invRef.current.pack(c.id, c.items);
+    setLastPacked(c);
+  };
+
+  // tell you when a set on the table can be packed
+  const [finished, setFinished] = useState<number | null>(null);
+  const complete = useMemo(
+    () => readySets(table, data, inv),
+    [table, data, inv],
+  );
+  const completeRef = useRef(complete);
+  const undoing = useRef(false);
+  useEffect(() => {
+    const fresh = complete.filter((id) => !completeRef.current.includes(id));
+    completeRef.current = complete;
+    setFinished((f) => (f != null && !complete.includes(f) ? null : f));
+    const quiet = undoing.current;
+    undoing.current = false;
+    if (!live || quiet || !fresh.length) return;
+    setFinished(fresh[fresh.length - 1]);
+    if (chime) playChime();
+  }, [complete, live, chime]);
+
   const markFound = (c: Record<string, number>) => {
     const t = invRef.current;
     for (const [id, n] of Object.entries(c)) if (t.count(id) < n) t.set(id, n);
   };
 
+  function onTable(hit: TableHit | null) {
+    if (!!hit !== atTableRef.current) {
+      atTableRef.current = !!hit;
+      setAtTable(!!hit);
+      if (hit) setMiniView("table");
+    }
+    const read = hit && readTable(hit.zone, hit.cells, data.catalog.collections);
+    if (!read) return;
+    const packed = see(read);
+    if (packed) packSet(packed);
+    if (!autoRef.current) return;
+    // items already placed on the table are yours, even if the scan never saw them
+    for (const i of data.catalog.collections[read.set].items)
+      if (read.placed.includes(i.id) && invRef.current.count(i.id) < i.quantity) invRef.current.set(i.id, i.quantity);
+  }
+
   async function run(source: CanvasImageSource, w: number, h: number, reset: boolean, fromLive = false) {
+    const grabbedAt = performance.now();
     const { img, canvas } = frameOf(source, w, h);
     setBusy(true);
     try {
-      const r = await (await getPool(data)).detect(img, reset);
+      const r = await (await getPool(data)).detect(img, reset, fromLive ? onTable : undefined);
       setShot(canvas);
       setResult(r);
       setMarked(false);
-      if (autoRef.current) {
+      if (autoRef.current && grabbedAt >= packedAt.current) {
         const c: Record<string, number> = {};
         for (const d of r.detections) c[d.id] = (c[d.id] ?? 0) + (d.count ?? 1);
         if (fromLive) {
@@ -264,6 +321,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
   }, [live, rate]);
 
   async function startShare() {
+    unlockChime();
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 5, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false });
       streamRef.current = stream;
@@ -287,7 +345,7 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
       setStatus("Your browser can't pop out a mini window. It works in Chrome and Edge on PC.");
       return;
     }
-    const w = await dpip.requestWindow({ width: 320, height: 300 });
+    const w = await dpip.requestWindow({ width: 340, height: 420 });
     for (const el of document.querySelectorAll('link[rel="stylesheet"], style')) w.document.head.appendChild(el.cloneNode(true));
     w.document.body.className = "mini-body";
     w.addEventListener("pagehide", () => setPip(null));
@@ -299,6 +357,8 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
     streamRef.current = null;
     videoRef.current = null;
     setLive(false);
+    atTableRef.current = false;
+    setAtTable(false);
     bumpRef.current = [];
   }
 
@@ -325,13 +385,58 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
     ? createPortal(
         <div className="mini">
           <div className="mini-head">
-            <span className={live ? "mini-state on" : "mini-state"}>{live ? (busy ? "● Scanning" : "● Live") : "○ Not sharing"}</span>
+            <span className={live ? "mini-state on" : "mini-state"}>{live ? (atTable ? "● At the table" : busy ? "● Scanning" : "● Live") : "○ Not sharing"}</span>
             {live ? (
               <button className="danger" onClick={stopShare}>Stop</button>
             ) : (
               <button className="primary" onClick={() => pip.close()}>Close</button>
             )}
           </div>
+          <div className="mini-tabs">
+            <button className={miniView === "live" ? "on" : ""} onClick={() => setMiniView("live")}>
+              Scan
+            </button>
+            <button className={miniView === "table" ? "on" : ""} onClick={() => setMiniView("table")}>
+              Table{complete.length > 0 && <b>{complete.length}</b>}
+            </button>
+            <button
+              className="mini-sound"
+              aria-pressed={chime}
+              title="Play a sound when a set on your table is ready to pack"
+              onClick={() => {
+                unlockChime();
+                setChime(!chime);
+              }}
+            >
+              Sound {chime ? "on" : "off"}
+            </button>
+          </div>
+          {miniView === "table" ? (
+            <TableView
+              data={data}
+              inv={inv}
+              table={table}
+              lastPacked={lastPacked}
+              onPick={pick}
+              onPack={(c) => {
+                packSet(c);
+                markPacked(c.id, true);
+              }}
+              onUndo={() => {
+                undoing.current = true;
+                inv.unpackLast((id) => data.catalog.collections[id].items);
+                if (lastPacked) markPacked(lastPacked.id, false);
+                setLastPacked(null);
+              }}
+            />
+          ) : (
+          <>
+          {finished != null && (
+            <button className="mini-finished" onClick={() => { setMiniView("table"); setFinished(null); }}>
+              <strong>{setNickname(finished)} is ready to pack</strong>
+              <span>See it in Table</span>
+            </button>
+          )}
           {result && live && (
             <p className="mini-line">
               {result.zones.length ? result.zones.map((z) => z.label).join(" + ") : "No inventory open"} · {itemsFound} items · {keysFound} keys
@@ -348,6 +453,8 @@ export default function DetectPage({ data, inv, onLive }: { data: GameData; inv:
               </li>
             ))}
           </ul>
+          </>
+          )}
         </div>,
         pip.document.body,
       )

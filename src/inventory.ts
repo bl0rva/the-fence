@@ -30,6 +30,8 @@ export interface KeyRun {
 
 const RUNS_KEY = "fence.keyRuns";
 
+/** Which sets are on your collection table (see tableTrack.ts); a wipe empties it. */
+export const TABLE_KEY = "fence.table";
 const PACKED_KEY = "fence.packed";
 
 function load(): Record<string, number> {
@@ -115,6 +117,8 @@ export function useInventory(): Inventory {
     setCounts({});
     setPacked([]);
     setRuns([]);
+    localStorage.removeItem(TABLE_KEY);
+    window.dispatchEvent(new CustomEvent("fence-local", { detail: TABLE_KEY }));
   }, []);
 
   // Another tab of the site changed your progress: pick it up, so the two tabs don't overwrite each other.

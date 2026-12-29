@@ -5,7 +5,6 @@ import {
   GridFinder,
   buildTemplate,
   countStacks,
-  findZones,
   regionCandidates,
   selectDetections,
   type Candidate,
@@ -14,6 +13,7 @@ import {
   type ZoneInfo,
 } from "./detector";
 import type { DigitTemplates } from "./stack";
+import { findScreen, scoreCells, type TableZone } from "./table";
 
 let items: Template[] = [];
 let distractors: Template[] = [];
@@ -33,6 +33,7 @@ async function loadIcon(url: string): Promise<RGBA> {
 type Msg =
   | { type: "init"; base: string; items: string[]; distractors: string[]; digits?: boolean }
   | { type: "zones"; img: RGBA; reset?: boolean }
+  | { type: "table"; img: RGBA; table: TableZone }
   | { type: "candidates"; img: RGBA; zones: ZoneInfo[] }
   | { type: "select"; img: RGBA; zones: ZoneInfo[]; candidates: Candidate[][] };
 
@@ -47,7 +48,9 @@ self.onmessage = async (e: MessageEvent<Msg & { id: number }>) => {
       self.postMessage({ id: m.id, ok: true });
     } else if (m.type === "zones") {
       if (m.reset) grid.last = null;
-      self.postMessage({ id: m.id, zones: findZones(m.img, grid) });
+      self.postMessage({ id: m.id, ...findScreen(m.img, grid) });
+    } else if (m.type === "table") {
+      self.postMessage({ id: m.id, cells: scoreCells(m.img, m.table, items) });
     } else if (m.type === "candidates") {
       self.postMessage({ id: m.id, candidates: m.zones.map((z) => regionCandidates(m.img, z, items)) });
     } else if (m.type === "select") {
