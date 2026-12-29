@@ -3,7 +3,7 @@ import { dataUrl } from "../data";
 import { Icon } from "../Icons";
 import { HOUR, REFRESH, WIPE, fmt, loadFeed, wipeAt, type Feed, type Server } from "../servers";
 import { useLocal, useNow } from "../store";
-import { loadUpdates, type Post } from "../updates";
+import { loadUpdates, postLink, type Post } from "../updates";
 
 const DAY = 24 * HOUR;
 const MAP = { "--map": `url("${new URL(dataUrl("maps/home.webp"), document.baseURI)}")` } as CSSProperties;
@@ -130,7 +130,7 @@ function Latest() {
       {!posts && !failed && <p className="muted">Loading…</p>}
       <div className="home-posts">
         {posts?.map((p) => (
-          <a key={p.url} href={p.url} target="_blank" rel="noreferrer">
+          <a key={p.url} {...postLink(p)}>
             <span className="post-tags">
               {p.tags.map((t) => (
                 <span key={t} className={`ptag ${t.toLowerCase()}`}>
